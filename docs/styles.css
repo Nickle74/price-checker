@@ -631,7 +631,10 @@ button{font:inherit;color:inherit;margin:0}
   left:50%;transform:translateX(-50%);
   bottom:0;
   width:100%;max-width:520px;
-  display:grid;grid-template-columns:repeat(5,1fr);
+  /* Six now that Brands is here. At 375px that is 62px a tab, which "Practice"
+     still clears at 10.5px — the label is 48px wide and nowrap, so it is the
+     gutter either side that shrinks, not the word. */
+  display:grid;grid-template-columns:repeat(6,1fr);
   background:rgba(244,243,240,.88);
   -webkit-backdrop-filter:saturate(180%) blur(18px);
   backdrop-filter:saturate(180%) blur(18px);
@@ -1004,4 +1007,205 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   .view--reveal .sizes{padding:9px 16px 8px}
   .view--reveal .topbar--quiet{padding-top:8px}
   .scroll--reveal{gap:8px;padding-top:6px}
+}
+
+
+/* ============================================================
+   THE LADDER ON THE REVEAL
+   The brand climbing in price at one size. Rows are buttons: tapping one
+   opens its card, because the next question after "what is the XO" is
+   always "and what is in it".
+   ============================================================ */
+.climb{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-card);
+  padding:13px 18px 11px;
+  animation:rise .4s .13s cubic-bezier(.2,.8,.3,1) both;
+}
+.climb__sub{
+  font-size:11.5px;color:var(--ink-3);
+  margin:-2px 0 7px;letter-spacing:.01em;
+}
+.climb__list{display:flex;flex-direction:column}
+.crow{
+  display:grid;
+  grid-template-columns:1fr auto;
+  grid-template-areas:"name price" "tier delta";
+  column-gap:10px;row-gap:1px;
+  align-items:baseline;
+  width:100%;
+  padding:6px 8px;margin:0 -8px;
+  border:0;background:transparent;
+  border-radius:10px;
+  text-align:left;
+  font:inherit;color:var(--ink-2);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.crow__name{
+  grid-area:name;
+  font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;
+  /* long expressions wrap to two lines and shove the price out of line;
+     one line and an ellipsis keeps the column of prices readable */
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.crow__tier{grid-area:tier;font-size:11px;color:var(--ink-3);letter-spacing:.01em}
+.crow__price{
+  grid-area:price;
+  font-size:13.5px;font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+.crow__delta{
+  grid-area:delta;
+  font-size:11px;font-variant-numeric:tabular-nums;text-align:right;
+  color:var(--ink-3);
+}
+.crow__delta--up{color:var(--mid)}
+.crow__delta--down{color:var(--good)}
+.crow.is-me{background:var(--ink)}
+.crow.is-me .crow__name,.crow.is-me .crow__price{color:#fff}
+.crow.is-me .crow__tier{color:rgba(255,255,255,.6)}
+.crow.is-me .crow__delta--me{color:rgba(255,255,255,.75);font-style:italic}
+.climb__gap{
+  text-align:center;color:var(--ink-3);
+  font-size:13px;line-height:1;letter-spacing:.2em;
+  padding:2px 0 3px;
+}
+.view--reveal .climb{padding:11px 18px 9px}
+.view--reveal .crow{padding:5px 8px}
+
+/* ============================================================
+   BRANDS
+   ============================================================ */
+.search{
+  position:relative;
+  display:flex;align-items:center;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-pill);
+  padding:0 12px;
+  margin-bottom:10px;
+}
+.search__icon{
+  width:17px;height:17px;flex:0 0 auto;
+  fill:none;stroke:var(--ink-3);stroke-width:1.8;stroke-linecap:round;
+}
+.search__in{
+  flex:1 1 auto;min-width:0;
+  border:0;background:transparent;outline:none;
+  font:inherit;font-size:15px;color:var(--ink);
+  padding:11px 8px;
+  /* iOS zooms the page when a focused input is under 16px; 15px plus the
+     viewport lock in the head is the pair that stops it */
+  -webkit-appearance:none;
+}
+.search__in::-webkit-search-cancel-button{display:none}
+.search__in::placeholder{color:var(--ink-3)}
+.search__x{
+  flex:0 0 auto;
+  border:0;background:transparent;
+  font-size:21px;line-height:1;color:var(--ink-3);
+  padding:0 2px 2px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.brands__count{
+  font-size:11.5px;color:var(--ink-3);
+  letter-spacing:.02em;text-transform:uppercase;
+  margin:2px 2px 8px;
+}
+.brands__none,.brands__more{
+  font-size:13px;color:var(--ink-3);
+  text-align:center;padding:18px 0 4px;
+}
+.brands{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-card);
+  overflow:hidden;
+}
+.brow{
+  display:grid;
+  grid-template-columns:34px 1fr auto;
+  align-items:center;gap:11px;
+  width:100%;
+  padding:9px 14px;
+  border:0;border-top:1px solid var(--line-2);
+  background:transparent;
+  text-align:left;font:inherit;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.brow:first-child{border-top:0}
+.brow__mark{
+  width:34px;height:34px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  font-size:11.5px;font-weight:700;color:var(--ink-2);
+  letter-spacing:.02em;
+}
+.brow__mid{display:flex;flex-direction:column;gap:1px;min-width:0}
+.brow__name{
+  font-size:14.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.brow__sub{
+  font-size:11.5px;color:var(--ink-3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.brow__right{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:0 0 auto}
+.brow__price{
+  font-size:13px;font-weight:600;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;text-align:right;
+  white-space:nowrap;
+}
+.brow__n{
+  font-size:10.5px;color:var(--ink-3);
+  text-align:right;white-space:nowrap;letter-spacing:.01em;
+}
+
+/* ---------- one brand ---------- */
+.bgroup__h{
+  display:flex;align-items:baseline;gap:8px;
+  font-size:11.5px;font-weight:700;color:var(--ink-2);
+  letter-spacing:.06em;text-transform:uppercase;
+  margin:18px 2px 7px;
+}
+.bgroup__n{
+  font-size:10.5px;font-weight:600;color:var(--ink-3);
+  letter-spacing:.02em;
+}
+.bgroup{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--r-card);
+  overflow:hidden;
+}
+.bitem{
+  display:grid;
+  grid-template-columns:38px 1fr auto;
+  align-items:center;gap:12px;
+  width:100%;
+  padding:8px 14px;
+  border:0;border-top:1px solid var(--line-2);
+  background:transparent;
+  text-align:left;font:inherit;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.bitem:first-child{border-top:0}
+.bitem .tile__shot{height:46px;width:38px}
+.bitem__mid{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bitem__name{
+  font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bitem__sub{
+  font-size:11.5px;color:var(--ink-3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bitem__price{
+  font-size:14px;font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums;text-align:right;
 }

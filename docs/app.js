@@ -394,7 +394,8 @@
   // ============================================================
   // VIEWS
   // ============================================================
-  var VIEWS = ['home', 'round', 'reveal', 'sum', 'learn', 'card', 'practice', 'stats', 'guide'];
+  var VIEWS = ['home', 'round', 'reveal', 'sum', 'learn', 'card', 'practice',
+               'brands', 'brand', 'stats', 'guide'];
   function show(name) {
     VIEWS.forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     var inGame = (name === 'round' || name === 'reveal' || name === 'sum');
@@ -416,6 +417,7 @@
     if (name === 'stats') renderStats();
     if (name === 'learn') renderLearn();
     if (name === 'practice') renderPractice();
+    if (name === 'brands') renderBrands();
     show(name);
   }
 
@@ -715,16 +717,22 @@
   // volume both as a number and as a position in its segment.
   var cardScroll = 0;
 
-  function openCard(b) {
+  // Where the card was opened from, so Back goes there. It used to be Learn
+  // every time, which was true while the ladder was the only way in; a brand
+  // page is a second way in and would otherwise dump you on the ladder.
+  var cardFrom = 'learn';
+
+  function openCard(b, from) {
     // remember where the ladder was: coming back to the top of fifty rows,
     // having tapped row forty, is its own small punishment
     cardScroll = document.scrollingElement ? document.scrollingElement.scrollTop : 0;
+    cardFrom = from || 'learn';
     renderCard(b);
     show('card');
   }
 
   function closeCard() {
-    show('learn');
+    show(cardFrom);
     // show() zeroes the window scroll, so this has to come after it
     if (document.scrollingElement) document.scrollingElement.scrollTop = cardScroll;
   }
@@ -845,6 +853,216 @@
         if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       });
       box.appendChild(r);
+    });
+  }
+
+  // ============================================================
+  // BRANDS
+  // ============================================================
+  // The book cut the other way. Learn's ladder fixes a size and walks a
+  // category; this fixes a brand and shows the whole range -- every
+  // expression, every size, every tier, which is the shape of the question a
+  // rep actually gets: "what do you have in Crown Royal, and what does it
+  // run?"
+  //
+  // 378 brands is too many to scroll, so the list is searchable and the
+  // single-bottle brands sort last: a brand with one SKU has nothing to
+  // showcase and would otherwise crowd out the ones that do.
+  var BRANDS = (function () {
+    var m = {};
+    BOTTLES.forEach(function (b) {
+      var e = m[b.b];
+      if (!e) {
+        e = m[b.b] = { name: b.b, items: [], cats: {}, lo: b.p, hi: b.p, vol: 0 };
+      }
+      e.items.push(b);
+      e.cats[b.c] = 1;
+      if (b.p < e.lo) e.lo = b.p;
+      if (b.p > e.hi) e.hi = b.p;
+      e.vol += (b.v || 0);
+    });
+    var out = Object.keys(m).map(function (k) {
+      var e = m[k];
+      e.n = e.items.length;
+      e.cat = Object.keys(e.cats).sort()[0];
+      e.sizes = {};
+      e.items.forEach(function (x) { e.sizes[x.s] = 1; });
+      e.nSizes = Object.keys(e.sizes).length;
+      return e;
+    });
+    // ranges first, then by what they sell: the useful end of the list up top
+    out.sort(function (a, b) {
+      if ((a.n > 1) !== (b.n > 1)) return a.n > 1 ? -1 : 1;
+      return b.vol - a.vol || (a.name < b.name ? -1 : 1);
+    });
+    return out;
+  })();
+
+  function normBrand(s) {
+    return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  var brandQuery = '';
+
+  function renderBrands() {
+    var q = normBrand(brandQuery);
+    var rows = q ? BRANDS.filter(function (e) {
+      return normBrand(e.name).indexOf(q) >= 0;
+    }) : BRANDS;
+
+    $('b-clear').hidden = !brandQuery;
+    $('b-count').textContent = q
+      ? num(rows.length) + (rows.length === 1 ? ' brand' : ' brands') + ' matching'
+      : num(BRANDS.length) + ' brands · ' + num(BOTTLES.length) + ' bottles';
+    $('b-none').hidden = rows.length > 0;
+
+    var list = $('b-list');
+    list.innerHTML = '';
+    // A long unfiltered list costs more to build than it is worth on a phone;
+    // the search is right there and the tail is single-SKU brands anyway.
+    var CAP = 140;
+    var shown = rows.slice(0, CAP);
+
+    shown.forEach(function (e) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'brow';
+
+      var mark = document.createElement('span');
+      mark.className = 'brow__mark';
+      mark.textContent = initials(e.name);
+      row.appendChild(mark);
+
+      var mid = document.createElement('span');
+      mid.className = 'brow__mid';
+      var nm = document.createElement('span');
+      nm.className = 'brow__name';
+      nm.textContent = e.name;
+      mid.appendChild(nm);
+      // Category only. The count used to sit here too and a wide price range
+      // squeezed it into an ellipsis -- High Noon read "Prepared Cocktails ·
+      // 15 bottles · …", which hid the one number the row is for. It lives
+      // under the price now, where the column is already as wide as its
+      // widest range.
+      var sub = document.createElement('span');
+      sub.className = 'brow__sub';
+      sub.textContent = e.cat;
+      mid.appendChild(sub);
+      row.appendChild(mid);
+
+      var right = document.createElement('span');
+      right.className = 'brow__right';
+      var pr = document.createElement('span');
+      pr.className = 'brow__price';
+      pr.textContent = e.lo === e.hi ? money(e.lo)
+        : moneyShort(e.lo) + '–' + moneyShort(e.hi);
+      right.appendChild(pr);
+      var cnt = document.createElement('span');
+      cnt.className = 'brow__n';
+      cnt.textContent = num(e.n) + (e.n === 1 ? ' bottle' : ' bottles') +
+        (e.nSizes > 1 ? ' · ' + e.nSizes + ' sizes' : '');
+      right.appendChild(cnt);
+      row.appendChild(right);
+
+      row.addEventListener('click', function () { openBrand(e.name); });
+      list.appendChild(row);
+    });
+
+    if (rows.length > CAP) {
+      var more = document.createElement('p');
+      more.className = 'brands__more';
+      more.textContent = num(rows.length - CAP) + ' more. Search to narrow it.';
+      list.appendChild(more);
+    }
+  }
+
+  function openBrand(name) {
+    renderBrand(name);
+    show('brand');
+  }
+
+  function renderBrand(name) {
+    var e = null;
+    for (var i = 0; i < BRANDS.length; i++) {
+      if (BRANDS[i].name === name) { e = BRANDS[i]; break; }
+    }
+    if (!e) { show('brands'); return; }
+
+    $('bd-name').textContent = e.name;
+
+    var figs = $('bd-figures');
+    figs.innerHTML = '';
+    addFig(figs, 'Bottles', num(e.n), Object.keys(e.cats).sort().join(', '));
+    addFig(figs, 'Range', e.lo === e.hi ? money(e.lo)
+      : moneyShort(e.lo) + '–' + moneyShort(e.hi),
+      e.nSizes + (e.nSizes === 1 ? ' size' : ' sizes'));
+
+    // The median, not the mean, and it earns its cell. Crown Royal's range
+    // reads $15.99 to $140.99, which makes it sound like a luxury house; the
+    // middle is $25.99 because almost every one of the twenty-five sits
+    // there and a single 18 Year stretches the top. The range says what the
+    // brand can cost, this says what it usually does.
+    var ps = e.items.map(function (x) { return x.p; })
+                    .sort(function (a, b) { return a - b; });
+    var mid = ps.length % 2
+      ? ps[(ps.length - 1) / 2]
+      : (ps[ps.length / 2 - 1] + ps[ps.length / 2]) / 2;
+    addFig(figs, 'Typical', money(mid), 'the middle of ' + num(ps.length));
+
+    if (e.vol) addFig(figs, '9L cases', num(Math.round(e.vol)), 'all sizes, 52 weeks');
+
+    // Grouped by size, biggest format last, so the eye reads 50mL up to 1.75L
+    // the way a shelf is set rather than the way a spreadsheet sorts.
+    var bySize = {};
+    e.items.forEach(function (x) { (bySize[x.s] = bySize[x.s] || []).push(x); });
+    var sizes = Object.keys(bySize).sort(function (a, b) {
+      return (mlOfSize(a) || 0) - (mlOfSize(b) || 0);
+    });
+
+    var wrap = $('bd-groups');
+    wrap.innerHTML = '';
+    sizes.forEach(function (s) {
+      var items = bySize[s].slice().sort(function (x, y) { return x.p - y.p; });
+
+      var h = document.createElement('h3');
+      h.className = 'bgroup__h';
+      h.textContent = s;
+      var cnt = document.createElement('span');
+      cnt.className = 'bgroup__n';
+      cnt.textContent = num(items.length);
+      h.appendChild(cnt);
+      wrap.appendChild(h);
+
+      var box = document.createElement('div');
+      box.className = 'bgroup';
+      items.forEach(function (x) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'bitem';
+        row.appendChild(miniShot(x));
+
+        var mid = document.createElement('span');
+        mid.className = 'bitem__mid';
+        var nm = document.createElement('span');
+        nm.className = 'bitem__name';
+        nm.textContent = shortName(x);
+        mid.appendChild(nm);
+        var sub = document.createElement('span');
+        sub.className = 'bitem__sub';
+        sub.textContent = [x.t, x.f, x.k ? x.k + 'pk' : null]
+          .filter(Boolean).join(' · ');
+        mid.appendChild(sub);
+        row.appendChild(mid);
+
+        var pr = document.createElement('span');
+        pr.className = 'bitem__price';
+        pr.textContent = money(x.p);
+        row.appendChild(pr);
+
+        row.addEventListener('click', function () { openCard(x, 'brand'); });
+        box.appendChild(row);
+      });
+      wrap.appendChild(box);
     });
   }
 
@@ -1347,6 +1565,7 @@
     recap.appendChild(document.createTextNode(' on ' + label(b) + ', ' + b.s + '.'));
 
     renderSizes(b);
+    renderClimb(b);
     renderRanks(b);
 
     var st = $('v-streak');
@@ -1463,11 +1682,20 @@
                   "750mL": 750, "1L": 1000, "1.75L": 1750 };
 
   function mlOf(b) {
-    if (SIZE_ML[b.s]) return SIZE_ML[b.s] * (b.k || 1);
-    var m = /^([\d.]+)\s*(mL|L)$/i.exec(b.s || "");
+    var one = mlOfSize(b.s);
+    return one === null ? null : one * (b.k || 1);
+  }
+
+  // The size string on its own. The brand page groups by size and has no
+  // bottle to hand when it sorts the headings, and multiplying by pack count
+  // there would put a 4-pack of 355mL cans above a 750mL bottle in a list of
+  // formats, which is not how anyone reads a shelf.
+  function mlOfSize(s) {
+    if (SIZE_ML[s]) return SIZE_ML[s];
+    var m = /^([\d.]+)\s*(mL|L)$/i.exec(s || "");
     if (!m) return null;
     var v = parseFloat(m[1]);
-    return (m[2].toLowerCase() === "l" ? v * 1000 : v) * (b.k || 1);
+    return m[2].toLowerCase() === "l" ? v * 1000 : v;
   }
 
   var sizeKin = (function () {
@@ -1489,6 +1717,142 @@
       return out.length > 1 ? out : [];
     };
   })();
+
+  // Everything the brand sells at this size, cheapest first.
+  //
+  // v-sizes already answers "what does THIS expression cost in other
+  // formats". The question it cannot answer is the one a rep gets asked
+  // across the counter: you have just priced Crown Royal Deluxe at $25.99,
+  // so what is the XO, and what is the 18 Year? Those are the same brand at
+  // the same size in a higher tier, and nothing on the reveal showed them.
+  //
+  // Held to one size on purpose. Mixing formats in a price list is how you
+  // get a 1.75L looking dearer than a 750mL of the same thing and learning
+  // the wrong lesson from it; the size panel directly above is where format
+  // belongs.
+  var brandSize = (function () {
+    var m = {};
+    BOTTLES.forEach(function (b) {
+      var k = b.b + "\u0000" + b.s;
+      (m[k] = m[k] || []).push(b);
+    });
+    return function (b) { return m[b.b + "\u0000" + b.s] || []; };
+  })();
+
+  // Long brands at one size run to a dozen rows, which is a wall mid-round.
+  // Show the cheapest, the dearest, and a window around where the player is.
+  var CLIMB_MAX = 7;
+
+  function renderClimb(b) {
+    var box = $('v-climb');
+    var all = brandSize(b).slice();
+    if (all.length < 2) { box.hidden = true; return; }
+
+    all.sort(function (x, y) { return x.p - y.p || (x.n < y.n ? -1 : 1); });
+    var at = all.indexOf(b);
+    if (at < 0) at = 0;
+
+    var rows = all;
+    var trimmed = false;
+    if (all.length > CLIMB_MAX) {
+      // a window around the player, nudged to stay inside the list
+      var half = Math.floor((CLIMB_MAX - 2) / 2);
+      var lo = Math.max(1, Math.min(at - half, all.length - 1 - (CLIMB_MAX - 2)));
+      var hi = lo + (CLIMB_MAX - 2);
+      rows = [all[0]].concat(all.slice(lo, hi)).concat([all[all.length - 1]]);
+      // the window can collide with the two ends it is pinned between
+      var seen = {}, dedup = [];
+      rows.forEach(function (x) {
+        var id = x.n + "\u0000" + x.p;
+        if (seen[id]) return;
+        seen[id] = 1; dedup.push(x);
+      });
+      rows = dedup;
+      trimmed = true;
+    }
+
+    $('v-climb-h').textContent = b.b + ' at ' + b.s;
+    var cheapest = all[0], dearest = all[all.length - 1];
+    var gapMoney = dearest.p - cheapest.p;
+    var span = dearest.p / cheapest.p;
+
+    var tail;
+    if (gapMoney < 0.005) {
+      // Chum Churum's seven flavours are all $5.99. "All within $0.00" is
+      // arithmetic; "every one $5.99" is the fact.
+      tail = 'every one ' + money(cheapest.p);
+    } else if (span >= 2) {
+      tail = money(cheapest.p) + ' to ' + money(dearest.p) +
+             ', ' + span.toFixed(1) + '× top to bottom';
+    } else if (span >= 1.15) {
+      tail = money(cheapest.p) + ' to ' + money(dearest.p) +
+             ', ' + Math.round((span - 1) * 100) + '% spread';
+    } else {
+      tail = 'all within ' + money(gapMoney);
+    }
+    $('v-climb-sub').textContent =
+      num(all.length) + (all.length === 1 ? ' expression' : ' expressions') +
+      ' · ' + tail;
+
+    var list = $('v-climb-list');
+    list.innerHTML = '';
+    var prev = null;
+    rows.forEach(function (x) {
+      if (trimmed && prev && all.indexOf(x) > all.indexOf(prev) + 1) {
+        var gap = document.createElement('div');
+        gap.className = 'climb__gap';
+        gap.textContent = '⋯';
+        list.appendChild(gap);
+      }
+      prev = x;
+
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'crow' + (x === b ? ' is-me' : '');
+
+      var nm = document.createElement('span');
+      nm.className = 'crow__name';
+      nm.textContent = shortName(x);
+      row.appendChild(nm);
+
+      if (x.t) {
+        var t = document.createElement('span');
+        t.className = 'crow__tier';
+        t.textContent = x.t;
+        row.appendChild(t);
+      }
+
+      var pr = document.createElement('span');
+      pr.className = 'crow__price';
+      pr.textContent = money(x.p);
+      row.appendChild(pr);
+
+      // What it costs ABOVE the bottle just priced, which is the number that
+      // actually gets quoted. Nothing on the player's own row.
+      var d = document.createElement('span');
+      d.className = 'crow__delta';
+      if (x === b) {
+        d.textContent = 'you priced this';
+        d.className += ' crow__delta--me';
+      } else {
+        var diff = x.p - b.p;
+        // Two expressions at the same money is common and worth saying
+        // plainly: Ron Rio Gold and Light are both $16.99, and "−$0.00"
+        // reads like a rounding bug rather than the point.
+        if (Math.abs(diff) < 0.005) {
+          d.textContent = 'same price';
+        } else {
+          d.textContent = (diff > 0 ? '+' : '−') + money(Math.abs(diff));
+          d.className += diff > 0 ? ' crow__delta--up' : ' crow__delta--down';
+        }
+      }
+      row.appendChild(d);
+
+      row.addEventListener('click', function () { openCard(x, 'reveal'); });
+      list.appendChild(row);
+    });
+    box.hidden = false;
+  }
 
   function renderSizes(b) {
     var box = $('v-sizes'), list = $('v-sizes-list');
@@ -1803,6 +2167,18 @@
     });
     $('btn-drill-check').addEventListener('click', checkDrill);
     $('btn-card-back').addEventListener('click', closeCard);
+
+    $('btn-brand-back').addEventListener('click', function () { setTab('brands'); });
+    $('b-search').addEventListener('input', function () {
+      brandQuery = this.value;
+      renderBrands();
+    });
+    $('b-clear').addEventListener('click', function () {
+      brandQuery = '';
+      $('b-search').value = '';
+      renderBrands();
+      $('b-search').focus();
+    });
 
     $('btn-play').addEventListener('click', function () { startRound('free'); });
     $('btn-again').addEventListener('click', function () { startRound('free'); });

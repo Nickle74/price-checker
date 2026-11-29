@@ -152,6 +152,19 @@
         <div id="v-sizes-list"></div>
       </section>
 
+      <!-- The brand climbing in price. v-sizes answers "what does this
+           expression cost in other formats"; this answers "what else does
+           this brand want at this size", which is the question a rep is
+           actually asked on the floor. -->
+      <section class="climb" id="v-climb" hidden>
+        <h3 class="ranks__h" id="v-climb-h">The ladder</h3>
+        <!-- its own class, not ranks__sub: the reveal hides that one because
+             it repeats the price shown twice above, and this one does not --
+             the spread is the only place it appears. -->
+        <p class="climb__sub" id="v-climb-sub"></p>
+        <div class="climb__list" id="v-climb-list"></div>
+      </section>
+
       <section class="ranks" id="v-ranks" hidden>
         <h3 class="ranks__h" id="v-ranks-h">Volume rank</h3>
         <p class="ranks__sub" id="v-ranks-sub"></p>
@@ -296,6 +309,40 @@
     </div>
   </section>
 
+  <!-- ===================== BRANDS ===================== -->
+  <!-- Every brand, then everything inside one. The ladder in Learn cuts the
+       book one size at a time; this cuts it the other way, which is how a
+       rep is asked about it: "what do you have in Crown Royal?" -->
+  <section class="view view--brands" id="view-brands" hidden>
+    <header class="topbar"><span class="wordmark">Brands</span></header>
+    <div class="scroll">
+      <div class="search">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8 20 20"/></svg>
+        <input class="search__in" id="b-search" type="search" inputmode="search"
+               autocomplete="off" autocorrect="off" spellcheck="false"
+               placeholder="Find a brand" aria-label="Find a brand">
+        <button class="search__x" id="b-clear" type="button" aria-label="Clear" hidden>&times;</button>
+      </div>
+      <p class="brands__count" id="b-count"></p>
+      <div class="brands" id="b-list"></div>
+      <p class="brands__none" id="b-none" hidden>Nothing by that name.</p>
+    </div>
+  </section>
+
+  <!-- ===================== ONE BRAND ===================== -->
+  <section class="view view--brand" id="view-brand" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="btn-brand-back" aria-label="Back to all brands">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+      </button>
+      <span class="wordmark" id="bd-name">Brand</span>
+    </header>
+    <div class="scroll">
+      <div class="figures" id="bd-figures"></div>
+      <div id="bd-groups"></div>
+    </div>
+  </section>
+
   <!-- ===================== GUIDE ===================== -->
   <section class="view view--guide" id="view-guide" hidden>
     <header class="topbar"><span class="wordmark">How it works</span></header>
@@ -303,6 +350,9 @@
       <div class="card">
         <h3>The round</h3>
         <p>Ten bottles, drawn at random. You see the brand, the expression, the size and the proof &mdash; never the price.</p>
+        <p>Once you have guessed, the answer comes with the rest of the brand
+        at that size &mdash; what the step up costs, and the step up from that.
+        Tap any of them for its card.</p>
       </div>
       <div class="card">
         <h3>The scoring</h3>
@@ -335,6 +385,16 @@
         &mdash; it is the ladder from Learn with the prices taken away.</p>
       </div>
       <div class="card">
+        <h3>Brands</h3>
+        <p>The book cut the other way. Learn fixes a size and walks a category;
+        this fixes a brand and shows the lot &mdash; every expression, every
+        size, every tier, cheapest first. Search by name, and tap any bottle
+        for its card.</p>
+        <p>The <b>Typical</b> figure is the median, not the average, and it is
+        usually the more honest number: Crown Royal runs from $15.99 to
+        $140.99, but the middle of the twenty-five is $26.99.</p>
+      </div>
+      <div class="card">
         <h3>Where the prices come from</h3>
         <p id="guide-source">Average retail price per item, straight from the distribution file.</p>
       </div>
@@ -354,6 +414,10 @@
     <button class="tab" data-tab="practice">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="4.4" height="11" rx="1.2"/><rect x="9.8" y="6" width="4.4" height="14" rx="1.2"/><rect x="16.1" y="3" width="4.4" height="17" rx="1.2"/></svg>
       <span>Practice</span>
+    </button>
+    <button class="tab" data-tab="brands">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5h4v3.2l2.1 2.6V20H7.9V9.3L10 6.7z"/><path d="M7.9 13.2h8.2"/></svg>
+      <span>Brands</span>
     </button>
     <button class="tab" data-tab="stats">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-5"/></svg>
