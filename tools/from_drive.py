@@ -74,7 +74,13 @@ sys.path.insert(0, LIB)
 from make_cutouts import gtin14                               # noqa: E402
 from from_shopify import bank                                 # noqa: E402
 
-DRIVE = r"G:\My Drive\Bottle Shots Incoming"
+# Two different folders are called "Bottle Shots" and they are easy to confuse:
+#   LIB    on this machine, the library itself -- masters, manifest, rejects
+#   DRIVE  on the mounted Google Drive, where Duet drops what it finds
+# Nothing is ever written to DRIVE and nothing is ever read from LIB except its
+# manifest and rejects list, so a mix-up would be loud rather than quiet, but
+# keep the names straight when reading this file.
+DRIVE = r"G:\My Drive\Bottle Shots"
 INCOMING = os.path.join(HERE, "incoming")
 FILED = os.path.join(INCOMING, "filed")
 MANIFEST = os.path.join(LIB, "manifest.csv")

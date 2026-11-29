@@ -8,10 +8,17 @@ nothing here talks to an API and nothing needs credentials.
 
 SETUP, once
 -----------
-1. Make a folder in Google Drive called "Bottle Shots Incoming" and share it
-   with whoever else is contributing. Confirm it appears at
+1. Make a folder in Google Drive and share it with whoever else is
+   contributing. It is at
 
-       G:\My Drive\Bottle Shots Incoming
+       G:\My Drive\Bottle Shots
+
+   which is NOT the library folder of the same name. The library --
+   masters, manifest, rejects -- is at
+
+       C:\...\Claude\Bottle Shots
+
+   from_drive.py reads the first and writes to neither.
 
    Make it YOURSELF and share it outwards. The same folder mounts in three
    different places depending on how it came to exist, and only one of them
