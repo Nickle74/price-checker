@@ -1011,12 +1011,13 @@
 
     if (e.vol) addFig(figs, '9L cases', num(Math.round(e.vol)), 'all sizes, 52 weeks');
 
-    // Grouped by size, biggest format last, so the eye reads 50mL up to 1.75L
-    // the way a shelf is set rather than the way a spreadsheet sorts.
+    // Grouped by size, biggest format FIRST. The 1.75L and the 750mL are the
+    // sizes anyone asks about; the 50mL and the 100mL are a tail you scroll
+    // past, and they were getting the top of the page.
     var bySize = {};
     e.items.forEach(function (x) { (bySize[x.s] = bySize[x.s] || []).push(x); });
     var sizes = Object.keys(bySize).sort(function (a, b) {
-      return (mlOfSize(a) || 0) - (mlOfSize(b) || 0);
+      return (mlOfSize(b) || 0) - (mlOfSize(a) || 0);
     });
 
     var wrap = $('bd-groups');
