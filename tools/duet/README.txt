@@ -13,7 +13,20 @@ SETUP, once
 
        G:\My Drive\Bottle Shots Incoming
 
-   If Drive mounts somewhere else, pass --folder to from_drive.py.
+   Make it YOURSELF and share it outwards. The same folder mounts in three
+   different places depending on how it came to exist, and only one of them
+   works without further setup:
+
+     your own folder, shared out    G:\My Drive\...            <- this one
+     a Shared drive (Team Drive)    G:\Shared drives\...       pass --folder
+     a folder shared WITH you       syncs nowhere at all       needs a
+                                                               shortcut adding
+                                                               to My Drive
+
+   If the third happens, right-click the folder in Drive and add a shortcut
+   to My Drive, or nothing will ever appear on the filesystem. from_drive.py
+   looks in the other two places when the default is missing and tells you
+   the command to use, so a wrong guess costs one run, not an afternoon.
 
 2. Regenerate the worklist and put it in that folder:
 

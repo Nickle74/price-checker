@@ -112,6 +112,47 @@ def binned():
     return {f[:14] for f in os.listdir(REJECTS) if f[:14].isdigit()}
 
 
+def hunt(name):
+    """Where else on the mounted drive a folder by this name might be.
+
+    "No folder at G:\\My Drive\\..." is the one error most likely to be the
+    tool's fault rather than the user's, because Drive mounts the same folder
+    in three different places depending on how it came to exist: your own
+    folder under My Drive, a Shared drive under its own root, and a folder
+    someone shared with you, which syncs nowhere at all until you add a
+    shortcut for it. Guessing wrong costs a confusing minute, so look.
+
+    scandir on this mount measures 0.4ms an entry, so a shallow sweep is
+    free. It stays shallow on purpose -- the whole of My Drive is 302 entries
+    at the top and a recursive walk of someone's Drive is not free at all.
+    """
+    roots = [os.path.join("G:", os.sep, "My Drive"),
+             os.path.join("G:", os.sep, "Shared drives")]
+    hits = []
+    target = (name or "").lower()
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        try:
+            for e in os.scandir(root):
+                if not e.is_dir():
+                    continue
+                if e.name.lower() == target:
+                    hits.append(e.path)
+                else:
+                    # one level further: a Shared drive's own contents, and
+                    # the folder someone filed inside another folder
+                    try:
+                        for g in os.scandir(e.path):
+                            if g.is_dir() and g.name.lower() == target:
+                                hits.append(g.path)
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+    return hits
+
+
 def images_in(folder):
     if not os.path.isdir(folder):
         return []
@@ -168,9 +209,26 @@ def main():
 
     if not os.path.isdir(args.folder):
         print("no folder at %s" % args.folder)
-        print("\nIf Google Drive for desktop is running, check the folder name.")
-        print("If it is not, start it -- this reads the mounted drive, not the")
-        print("Drive API, so the folder has to be on the filesystem.")
+        found = hunt(os.path.basename(args.folder.rstrip("\\/")))
+        if found:
+            print("\nbut %s by that name:"
+                  % s(len(found), "there is one", "there are folders"))
+            for p in found:
+                print("  %s" % p)
+            print("\n  python from_drive.py --folder \"%s\"" % found[0])
+            print("\nIf that is the right one, the default at the top of this")
+            print("file is worth changing to match.")
+        else:
+            print("\nNothing by that name anywhere on the mounted drive.")
+            print("It is usually one of three things:")
+            print("  - Drive for desktop is not running. This reads the mounted")
+            print("    drive, not the Drive API, so the folder has to be on the")
+            print("    filesystem.")
+            print("  - the folder is a Shared drive, which mounts under")
+            print("    G:\\Shared drives\\, not G:\\My Drive\\.")
+            print("  - someone shared the folder WITH you, which puts it in")
+            print("    \"Shared with me\" and syncs nothing. Right-click it in")
+            print("    Drive and add a shortcut to My Drive.")
         return 1
 
     files = images_in(args.folder)
