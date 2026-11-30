@@ -1424,12 +1424,15 @@
     $('b-brand').hidden = redundant;
     $('b-name').classList.toggle('is-solo', redundant);
 
+    // Size is the one spec the guess actually hinges on -- a 1.75L and a
+    // 375mL of the same thing are different questions -- so it is up on the
+    // picture rather than fourth along a row of specs under it. The pack
+    // rides with it, because a 4-pack of 355mL is priced as the pack and the
+    // size on its own would be the wrong unit to price.
+    $('b-size').textContent = b.s + (b.k ? ' · ' + b.k + 'pk' : '');
+
     var spec = $('b-spec');
     spec.innerHTML = '';
-    // size is the one spec the guess actually hinges on -- a 1.75L and a 375mL
-    // of the same thing are different questions -- so it is set larger
-    addSpec(spec, 'Size', b.s, 'spec--lead');
-    if (b.k) addSpec(spec, 'Pack', b.k + '-pack');
     if (b.f) addSpec(spec, 'Strength', b.f);
     addSpec(spec, 'Distribution', distPct(b.a));
 

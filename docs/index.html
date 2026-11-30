@@ -91,6 +91,11 @@
     <div class="scroll scroll--round">
       <article class="bottle" id="bottle">
         <figure class="shot" id="shot"></figure>
+        <!-- Sits OVER the picture, but is a sibling of it, not a child:
+             renderShot() replaces the figure's innerHTML twice -- once for
+             the drawn bottle and again when the photograph decodes -- and
+             would take the badge with it both times. -->
+        <span class="shot__size" id="b-size">750mL</span>
         <div class="bottle__tags">
           <span class="tag tag--cat" id="b-cat">Whiskey</span>
           <span class="tag" id="b-tier">Premium</span>

@@ -278,6 +278,10 @@ button{font:inherit;color:inherit;margin:0}
 }
 
 .bottle{
+  /* position:relative so the size badge can hang off the card's top-right
+     corner and land inside the picture box. The badge cannot live inside
+     .shot -- renderShot() rewrites that figure's innerHTML. */
+  position:relative;
   /* The card fills the space left over after the pinned keypad, and the
      PICTURE is the one part of it that flexes -- see .shot. Sizing the shot
      from the viewport instead (clamp on vh) looked right on an empty card
@@ -895,6 +899,31 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .shot--card{
   height:clamp(190px,30vh,330px);
   margin:6px 0 14px;
+}
+
+/* The size, over the top-right of the picture. It used to sit fourth along
+   the spec row under the card, set one size larger, and still got read last
+   -- which is the wrong way round when it is the fact the guess turns on.
+   26px is the card's 16px padding plus the shot's own 10px, so it sits
+   inside the picture box rather than on its edge. */
+.shot__size{
+  position:absolute;top:26px;right:26px;
+  z-index:2;
+  padding:5px 11px;
+  border-radius:var(--r-pill);
+  background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:saturate(180%) blur(10px);
+  backdrop-filter:saturate(180%) blur(10px);
+  border:1px solid rgba(18,18,17,.07);
+  box-shadow:0 1px 3px rgba(18,18,17,.06);
+  font-size:14px;font-weight:700;letter-spacing:-.01em;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  pointer-events:none;
+}
+@media (max-height:700px){
+  .shot__size{top:23px;right:23px;padding:4px 9px;font-size:13px}
 }
 .cardname{
   margin:0 0 16px;
