@@ -820,8 +820,15 @@
       case 'working':
         return 'Checking it…';
       case 'toosmall':
-        return 'Only ' + info.edge + 'px' + px + '. Under ' + MIN_EDGE +
-               ' it cuts to a blur — find a bigger one.';
+        // It has already gone by the time this is known: delivery has to
+        // happen inside the tap, the measurement cannot. Say so plainly, so
+        // he does not move a file that was never worth filing.
+        return 'Sent, but only ' + info.edge + 'px' + px + '. Under ' +
+               MIN_EDGE + ' it cuts to a blur — leave that one and find a ' +
+               'bigger picture.';
+      case 'fellback':
+        return 'The share sheet refused, so it went to your downloads ' +
+               'instead. Move it to the drop folder.';
       case 'shared':
         return (info && info.small
                  ? 'Sent, but it is only ' + info.edge + 'px' + px +
@@ -1037,39 +1044,57 @@
       named = null;            // very old WebKit has no File constructor
     }
 
-    if (named && navigator.canShare && navigator.canShare({ files: [named] })) {
-      // Answer once, and never wait for ever. A share sheet the player
-      // dismisses in an unusual way can leave this promise unsettled, and
-      // the panel would sit on its last message with no way forward.
-      var settled = false;
-      function once(state) {
-        if (settled) return;
-        settled = true;
-        onDone(state);
+    // Exactly one answer, whichever route it takes.
+    var settled = false;
+    function once(state, why) {
+      if (settled) return;
+      settled = true;
+      onDone(state, why);
+    }
+
+    function download(state, why) {
+      try {
+        var blob = named || file;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = b.u + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        // Safari needs the url alive past the click; a minute is plenty and
+        // the page is unlikely to still be open after it.
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        once(state || 'downloaded', why);
+      } catch (e) {
+        once('failed', (why ? why + '/' : '') + (e && e.name));
       }
+    }
+
+    if (named && navigator.canShare && navigator.canShare({ files: [named] })) {
       var give = setTimeout(function () { once('nosay'); }, 60000);
-      navigator.share({ files: [named] })
-        .then(function () { clearTimeout(give); once('shared'); })
-        .catch(function (err) {
-          clearTimeout(give);
-          // a cancelled share is the player changing their mind, not a fault
-          once(err && err.name === 'AbortError' ? 'cancelled' : 'failed');
-        });
+      try {
+        navigator.share({ files: [named] })
+          .then(function () { clearTimeout(give); once('shared'); })
+          .catch(function (err) {
+            clearTimeout(give);
+            var name = (err && err.name) || 'Error';
+            // Cancelling is the player changing their mind; do not then
+            // force the file on them.
+            if (name === 'AbortError') { once('cancelled'); return; }
+            // Anything else -- most likely NotAllowedError, because the tap
+            // is no longer live by the time we got here -- must not end with
+            // nothing in hand. The download needs no activation.
+            download('fellback', name);
+          });
+      } catch (err) {
+        clearTimeout(give);
+        download('fellback', (err && err.name) || 'threw');
+      }
       return;
     }
 
-    var blob = named || file;
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = b.u + ext;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // Safari needs the url alive past the click; a minute is plenty and the
-    // page is unlikely to still be open after it.
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    onDone('downloaded');
+    download();
   }
 
   // The same two numbers from_drive.py gates on, so the phone and the
@@ -1145,37 +1170,49 @@
       inp.value = '';
       if (!b || !f) return;
 
+      var kB = Math.round(f.size / 1024) + 'kB';
       var canShare = !!(navigator.canShare && navigator.share);
-      trace(['picked ' + Math.round(f.size / 1024) + 'kB',
-             f.type || 'unknown type',
-             canShare ? 'share available' : 'download only']);
+      var sent = null, sentWhy = null, size = null;
 
-      // Nothing past here may leave the panel without an answer.
+      function report() {
+        if (!sent) return;
+        trace([kB, size || 'measuring…', sent, sentWhy]);
+        addShotSay(sent, size && size.small ? size : null);
+      }
+
+      // SHARE FIRST, synchronously, while the tap is still live.
+      //
+      // This used to measure the picture and share afterwards, which reads
+      // better and does not work: iOS only allows navigator.share() during
+      // a live user activation, and an await of any length spends it. The
+      // share then rejects with NotAllowedError and the whole thing reported
+      // "did not go through" -- which is exactly what happened.
+      //
+      // The size check is advice, so it can arrive late. Delivery cannot.
       try {
         addShotSay('working');
-        measure(f, function (edge, w, h) {
-          var size = edge === null ? 'size unreadable'
-                                   : edge + 'px (' + w + '×' + h + ')';
-          if (edge !== null && edge < MIN_EDGE) {
-            trace(['picked ' + Math.round(f.size / 1024) + 'kB', size, 'refused']);
-            addShotSay('toosmall', { edge: edge, w: w, h: h });
-            return;
-          }
-          try {
-            sharePhoto(b, f, function (state) {
-              trace(['picked ' + Math.round(f.size / 1024) + 'kB', size, state]);
-              addShotSay(state, edge !== null && edge < PREFER_EDGE
-                ? { edge: edge, w: w, h: h, small: true } : null);
-            });
-          } catch (e) {
-            trace([size, 'send threw', e && e.name]);
-            addShotSay('failed');
-          }
+        sharePhoto(b, f, function (state, why) {
+          sent = state; sentWhy = why || null;
+          report();
         });
       } catch (e) {
-        trace(['threw', e && e.name, e && String(e.message).slice(0, 60)]);
-        addShotSay('failed');
+        sent = 'failed'; sentWhy = (e && e.name) || 'threw';
+        report();
       }
+
+      // ...and measure alongside, folding the verdict in when it lands.
+      measure(f, function (edge, w, h) {
+        size = edge === null
+          ? 'size unreadable'
+          : { edge: edge, w: w, h: h, small: edge < PREFER_EDGE,
+              toString: function () { return edge + 'px (' + w + '×' + h + ')'; } };
+        if (edge !== null && edge < MIN_EDGE) {
+          trace([kB, String(size), 'sent anyway, too small']);
+          addShotSay('toosmall', size);
+          return;
+        }
+        report();
+      });
     });
   }
 
