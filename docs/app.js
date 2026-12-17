@@ -814,40 +814,63 @@
     renderAlso(b);
   }
 
-  var SAY = {
-    working:    'Preparing it…',
-    shared:     'Sent. Save it into the drop folder and it files itself.',
-    downloaded: 'Saved to your downloads. Move it to the drop folder.',
-    cancelled:  'Cancelled. The photograph was not sent.',
-    failed:     'That did not go through. Try again, or send it to me in chat.'
-  };
+  function sayFor(state, info) {
+    var px = info ? ' (' + info.w + '×' + info.h + ')' : '';
+    switch (state) {
+      case 'working':
+        return 'Checking it…';
+      case 'toosmall':
+        return 'Only ' + info.edge + 'px' + px + '. Under ' + MIN_EDGE +
+               ' it cuts to a blur — find a bigger one.';
+      case 'shared':
+        return (info && info.small
+                 ? 'Sent, but it is only ' + info.edge + 'px' + px +
+                   ' and may come back poor. '
+                 : 'Sent. ') +
+               'Put it in the drop folder and it files itself.';
+      case 'downloaded':
+        return (info && info.small
+                 ? 'Saved, but it is only ' + info.edge + 'px' + px +
+                   ' and may come back poor. '
+                 : 'Saved to your downloads. ') +
+               'Move it to the drop folder.';
+      case 'cancelled':
+        return 'Cancelled. Nothing was sent.';
+      default:
+        return 'That did not go through. Try again, or send it to me in chat.';
+    }
+  }
 
   function renderAddShot(b) {
     var box = $('c-addshot');
     if (!needsShot(b)) { box.hidden = true; return; }
 
     var name = b.u + '.jpg';
-    $('c-addshot-name').textContent = name;
-    $('c-addshot-say').innerHTML = '';
-    $('c-addshot-say').appendChild(document.createTextNode('Saves as '));
-    var strong = document.createElement('b');
-    strong.textContent = name;
-    $('c-addshot-say').appendChild(strong);
-    $('c-addshot-say').appendChild(
-      document.createTextNode(' so it files itself.'));
+    var say = $('c-addshot-say');
+
+    function reset() {
+      say.innerHTML = '';
+      say.appendChild(document.createTextNode('Saves as '));
+      var strong = document.createElement('b');
+      strong.textContent = name;
+      say.appendChild(strong);
+      say.appendChild(document.createTextNode(
+        ' — at least ' + PREFER_EDGE + 'px, bottle alone, no carton.'));
+    }
+    reset();
 
     var btn = $('c-addshot-btn');
-    btn.textContent = 'Take one';
+    btn.textContent = 'Add a photo';
     btn.disabled = false;
     // replace rather than add: renderCard runs again for every bottle opened,
     // and a listener per visit would fire once per card ever seen
     btn.onclick = function () {
-      takePhoto(b, function (state) {
-        $('c-addshot-say').textContent = SAY[state] || state;
+      addPhoto(b, function (state, info) {
+        say.textContent = sayFor(state, info);
         if (state === 'working') { btn.disabled = true; return; }
         btn.disabled = false;
         btn.textContent = (state === 'shared' || state === 'downloaded')
-          ? 'Take another' : 'Take one';
+          ? 'Add another' : 'Add a photo';
       });
     };
     box.hidden = false;
@@ -1011,20 +1034,54 @@
     onDone('downloaded');
   }
 
-  function takePhoto(b, say) {
+  // The same two numbers from_drive.py gates on, so the phone and the
+  // machine agree about what is worth sending. Under MIN it is refused
+  // outright; under PREFER it goes through with a warning, because the card
+  // draws a bottle up to 330px and the audit penalises anything enlarged.
+  var MIN_EDGE = 400, PREFER_EDGE = 650;
+
+  // Measure before sending. These come off the web, where half of what looks
+  // fine on a product page is 143x417, and finding that out here saves a
+  // round trip through OneDrive and a cut-out that was never going to work.
+  function measure(file, then) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var edge = Math.max(img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(url);
+      then(edge, img.naturalWidth, img.naturalHeight);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      then(null);          // HEIC often will not decode here; let it through
+    };
+    img.src = url;
+  }
+
+  function addPhoto(b, say) {
     var inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = 'image/*';
-    // asks for the rear camera; a phone that ignores it offers the library,
-    // which is also fine -- a shot taken a minute ago is just as good
-    inp.capture = 'environment';
+    // No capture attribute on purpose. It forces the camera on a phone, and
+    // these come from the web: saved to Photos from a retailer's page, then
+    // picked here. Without it the picker offers Photos, Files and the camera,
+    // which covers every way one might arrive.
     inp.style.display = 'none';
     inp.addEventListener('change', function () {
       var f = inp.files && inp.files[0];
       inp.remove();
       if (!f) return;
       say('working');
-      sharePhoto(b, f, say);
+      measure(f, function (edge, w, h) {
+        if (edge !== null && edge < MIN_EDGE) {
+          say('toosmall', { edge: edge, w: w, h: h });
+          return;
+        }
+        sharePhoto(b, f, function (state) {
+          say(state, edge !== null && edge < PREFER_EDGE
+            ? { edge: edge, w: w, h: h, small: true } : null);
+        });
+      });
     });
     document.body.appendChild(inp);
     inp.click();

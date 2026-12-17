@@ -1,62 +1,79 @@
 # Adding a bottle shot from your phone
 
-The phone's job is narrower than it looks: **take the picture, and get it
-into the drop folder under the right name.** The background is cut on the
-computer — rembg will not run on a phone — so nothing you do here publishes
-anything. It just puts a correctly named original where the pipeline finds it.
+You find the picture on the web; the app names it and the computer cuts it.
+Nothing here publishes anything — it only gets a correctly named original
+into the drop folder, which is where the pipeline looks.
 
 ## Once
 
-Open the app on your phone and install it to the Home Screen if you have not
-(Share → Add to Home Screen on iPhone, the install prompt on Android). It
-then works with no signal: the shell, the bottle data and the list of what
-still needs a photograph are all cached.
+Install the app to your Home Screen if you have not (Share → Add to Home
+Screen on iPhone, the install prompt on Android). It then works with no
+signal: the shell, the bottle data and the list of what still needs a
+photograph are all cached.
 
 Make sure the OneDrive app can reach:
 
     OneDrive → Documents → Claude → Claude → Price Checker → tools → incoming
 
 That folder is on the computer too, so anything landing there syncs by
-itself. Nothing has to be emailed or uploaded anywhere else.
+itself.
 
-## In a shop
+## Each bottle
 
-1. Open the app, go to **Brands**.
-2. Tap **117 still need a photo** to see what is wanted, biggest sellers
-   first — or just search for the bottle in your hand. The search reads
-   bottle names as well as brands, in any word order.
-3. Open the bottle, tap **Take one**, photograph it.
-4. It comes back named **by its UPC** — `850332003640.jpg`. Share it to
-   OneDrive, into the `incoming` folder.
+1. Find the picture. Google Images, the brand's own site, a retailer's
+   product page. **Long-press → Save to Photos.**
+2. In the app, **Brands** → either tap *N still need a photo*, or search for
+   the bottle. The search reads bottle names as well as brands, in any word
+   order.
+3. Open it, tap **Add a photo**, pick what you saved.
+4. It comes back named by its UPC — `850332003640.jpg`. Share it to
+   OneDrive, into `incoming`.
 
-That is all. Next time you ask me, it files itself.
+Next time you ask me, it files itself.
 
-## What makes a shot worth taking
+## What the app checks, and what it cannot
 
-The same things that get one thrown out when I collect them:
+It measures the image before it goes:
 
-- The bottle alone, upright, square on, filling most of the frame.
-- Against something plain and pale. A shelf edge works; the shelf behind it
-  does not. rembg has to find an outline.
-- No carton beside it, nothing else in frame, no hand holding it.
-- Good light, no flash glare across the label.
+| long edge | what happens |
+|---|---|
+| under 400px | refused — it would cut to a blur |
+| 400–649px | sent, with a warning that it may come back poor |
+| 650px and up | fine |
 
-A phone photograph against a plain wall beats anything else for the bottles
-that have nothing — Royal Rooster, Salvador's Orange, the assorted cartons.
-Those have been searched three times and are not online.
+Those are the same two numbers `from_drive.py` gates on, so the phone and the
+computer agree.
+
+**It cannot see the picture.** Nor can the audit. These are the things that
+get a shot thrown out, and only a person looking at it will catch them:
+
+- **A carton or tube beside the bottle.** The most common way a good picture
+  is useless — the background removal cuts both.
+- **A retailer's badge or watermark over the label.** A gold "Single Barrel
+  Select" roundel, a sale starburst, a tiled "MORE WINES". The label
+  underneath can be perfect and the picture is still spoiled.
+- **The wrong expression.** Within a brand the bottles look nearly identical
+  and the difference matters more than the picture does. If the price on the
+  card does not fit what you are looking at, it is the wrong one — that is
+  how the Santa Teresa Gran Reserva got caught standing in for a $15.99 row.
+- **A lifestyle shot**: wooden plank backdrops, blurred warm lighting, a hand
+  holding the bottle, a shelf behind it. rembg will not separate those.
+
+Best of all is a plain white background. A retailer that publishes with the
+background already removed is better still.
 
 ## Why the UPC and not the name
 
 The library files on the UPC and nothing else. 255 of the 748 product names
 in the book belong to more than one row, so `Soon Hari Lychee.jpg` could be
 the 375mL or the 750mL, and `from_incoming.py` would quietly take whichever
-it saw first. The app names the file for you so that cannot happen.
+it saw first. The app names the file so that cannot happen.
 
 ## Keeping the list honest
 
 `docs/data/needshot.js` is what the phone reads. Regenerate it whenever
-photographs are filed, or the app will keep offering to shoot bottles that
-already have one:
+photographs are filed, or the app will keep offering bottles that already
+have one:
 
     python tools\next_missing.py
 
