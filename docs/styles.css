@@ -1265,10 +1265,9 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-variant-numeric:tabular-nums;
 }
 .btn--small{
-  /* .btn is width:100% for the full-bleed buttons at the foot of a view.
-     Without overriding it here the button took the whole row and squeezed
-     "No photograph yet" into a three-line sliver beside it. */
+  /* .btn is width:100% for the full-bleed buttons at the foot of a view. */
   width:auto;
+  font-variant-numeric:tabular-nums;
   flex:0 0 auto;
   padding:7px 15px;
   font-size:13px;font-weight:600;
@@ -1331,30 +1330,6 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 
 /* The file input is a real input with a real label, so it must not be
    display:none -- Safari will not open a picker for one. Hidden the
-   accessible way instead: present, focusable, zero size. */
-.addshot__file{
-  position:absolute;width:1px;height:1px;
-  padding:0;margin:-1px;overflow:hidden;
-  clip:rect(0 0 0 0);white-space:nowrap;border:0;
-}
-/* the label is a .btn, which is a block element by default */
-label.btn--small{display:inline-block;text-align:center;line-height:1.2}
 /* a published photograph the audit calls a box */
 .addshot.is-poor{border-style:solid;border-color:var(--mid);background:#FDF8EE}
 .addshot.is-poor .addshot__l{color:var(--mid)}
-.addshot__trace{
-  font-size:10.5px;color:var(--ink-3);
-  margin:5px 0 0;line-height:1.35;
-  font-variant-numeric:tabular-nums;
-  word-break:break-word;
-}
-.addshot__trace[hidden]{display:none}
-.addshot__alt{
-  display:block;width:100%;
-  margin:8px 0 0;padding:7px 12px;
-  border:1px solid var(--line);border-radius:var(--r-pill);
-  background:var(--surface);
-  font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);
-  cursor:pointer;-webkit-tap-highlight-color:transparent;
-}
-.addshot__alt[hidden]{display:none}

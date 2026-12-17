@@ -814,93 +814,84 @@
     renderAlso(b);
   }
 
-  function sayFor(state, info) {
-    var px = info ? ' (' + info.w + '×' + info.h + ')' : '';
-    switch (state) {
-      case 'working':
-        return 'Saving it…';
-      case 'sheet':
-        // What it is really doing. "Checking it..." sat there while the
-        // share sheet was open and said nothing true about it, which is how
-        // a working share and a stuck one came to look identical. And the
-        // file is already in Downloads by now, so nothing here is urgent.
-        return 'Waiting for the share sheet. The file is already in your '
-             + 'downloads, so you can ignore this if nothing happens.';
-      case 'toosmall':
-        // It has already gone by the time this is known: delivery has to
-        // happen inside the tap, the measurement cannot. Say so plainly, so
-        // he does not move a file that was never worth filing.
-        return 'Sent, but only ' + info.edge + 'px' + px + '. Under ' +
-               MIN_EDGE + ' it cuts to a blur — leave that one and find a ' +
-               'bigger picture.';
-      case 'fellback':
-        return 'The share sheet refused, so it went to your downloads ' +
-               'instead. Move it to the drop folder.';
-      case 'shared':
-        return (info && info.small
-                 ? 'Sent, but it is only ' + info.edge + 'px' + px +
-                   ' and may come back poor. '
-                 : 'Sent. ') +
-               'Put it in the drop folder and it files itself.';
-      case 'downloaded':
-        return (info && info.small
-                 ? 'Saved, but only ' + info.edge + 'px' + px +
-                   ' and it may come back poor. '
-                 : 'Saved. ') +
-               'Move it from Downloads into the drop folder.';
-      case 'cancelled':
-        return 'Cancelled. Nothing was sent.';
-      case 'nosay':
-        return 'The share sheet never came back \u2014 it does that on some '
-             + 'phones. The file is in your downloads already.';
-      default:
-        return 'That did not go through. Try again, or send it to me in chat.';
-    }
-  }
-
-  // Every bottle with a UPC can take a photograph, not only the ones with
-  // none. Jack Daniel's Black is the case that made this obvious: both the
-  // 750mL and the 1.75L are published, both score "boxed" in the audit, and
-  // between them they are 87,000 cases. There was no way to offer a better
-  // one without an empty card to hang the offer on.
+  // The card says a photograph is wanted and gives the one fact needed to
+  // supply one: the filename.
+  //
+  // This used to try to deliver the file as well -- pick it, rename it,
+  // share it to OneDrive. It did not work on the phone it was built for.
+  // The share sheet opens and never returns a result, and four rounds of
+  // chasing that proved only that the sheet cannot be relied on. The app is
+  // for FINDING bottles that need a picture; getting the picture across is
+  // the OneDrive folder's job, and it already worked before any of this.
   function renderAddShot(b) {
     var box = $('c-addshot');
     if (!b.u) { box.hidden = true; return; }
 
     var missing = needsShot(b);
     var poor = isPoorShot(b);
-    var name = b.u + '.jpg';
-    var say = $('c-addshot-say');
-    var btn = $('c-addshot-btn');
+    if (!missing && !poor) { box.hidden = true; return; }
 
     $('c-addshot-l').textContent = missing ? 'No photograph yet'
-      : poor ? 'This photograph is poor'
-             : 'Got a better photograph?';
-    btn.textContent = missing ? 'Add a photo' : 'Replace it';
-    box.classList.toggle('is-poor', !missing && poor);
+                                           : 'This photograph is poor';
+    box.classList.toggle('is-poor', poor && !missing);
 
-    say.innerHTML = '';
-    say.appendChild(document.createTextNode('Saves as '));
-    var strong = document.createElement('b');
-    strong.textContent = name;
-    say.appendChild(strong);
-    say.appendChild(document.createTextNode(
-      ' — at least ' + PREFER_EDGE + 'px, bottle alone, no carton.'));
+    var name = b.u + '.jpg';
+    var btn = $('c-addshot-btn');
+    var say = $('c-addshot-say');
+    var normal = 'Drop a picture in the incoming folder with this name. Tap '
+               + 'to copy it — or send it to me and I will match it.';
 
-    // a fresh card has nothing picked yet, so neither the share offer nor
-    // the last attempt's trace belongs to it
-    addShotFor = b;
-    lastPicked = null; lastName = null;
-    $('c-addshot-alt').hidden = true;
-    var tr = $('c-addshot-trace');
-    if (tr) { tr.textContent = ''; tr.hidden = true; }
-    addShotSay = function (state, info) {
-      say.textContent = sayFor(state, info);
-      if (state === 'shared' || state === 'downloaded') {
-        btn.textContent = missing ? 'Add another' : 'Replace again';
-      }
+    btn.textContent = name;
+    say.textContent = normal;
+
+    btn.onclick = function () {
+      copyText(b.u, function (ok) {
+        // A copy that silently fails looks exactly like a button that does
+        // nothing, which is the mistake that cost four rounds already. Say
+        // which happened, and if it failed leave the number on screen to
+        // read off rather than pretending.
+        btn.textContent = ok ? '✓ Copied' : name;
+        say.textContent = ok
+          ? 'Copied ' + b.u + ' — paste it as the filename.'
+          : 'Could not reach the clipboard. The number is ' + b.u + '.';
+        setTimeout(function () {
+          btn.textContent = name;
+          say.textContent = normal;
+        }, 2600);
+      });
     };
+
     box.hidden = false;
+  }
+
+  // Clipboard, with the old-fashioned fallback for a page that is not on
+  // https or a browser without the async API.
+  function copyText(text, then) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(function () { then(true); })
+        .catch(function () { then(legacyCopy(text)); });
+      return;
+    }
+    then(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);   // iOS needs the explicit range
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
   }
 
   // Everything else the brand sells, whatever the size -- the one question a
@@ -1042,227 +1033,6 @@
     var byVol = function (x, y) { return (y.v || 0) - (x.v || 0); };
     return BOTTLES.filter(needsShot).sort(byVol)
       .concat(BOTTLES.filter(isPoorShot).sort(byVol));
-  }
-
-  // Share beats download where it exists: it hands the renamed file straight
-  // to OneDrive in one tap. Where it does not, the file lands in Downloads
-  // and has to be moved, which is the same work with an extra step.
-  // Put the file where it can be got at, under the name the library files
-  // on. Two modes, and the default is the one that cannot hang.
-  //
-  //   download  an <a download> click. No activation, no promise, no sheet.
-  //             Lands in Downloads and has to be moved. Always works.
-  //   share     the share sheet, straight into OneDrive in one tap -- when
-  //             the phone settles its promise. Nick\'s does not: it opens
-  //             and never comes back, so this is opt-in, not the default.
-  //
-  // back(state, why, namedFile, name)
-  function deliver(b, file, mode, back) {
-    var ext = (/\.[a-z0-9]+$/i.exec(file.name) || ['.jpg'])[0].toLowerCase();
-    if (ext === '.jpeg') ext = '.jpg';
-    var name = b.u + ext;
-    var named;
-    try {
-      named = new File([file], name, { type: file.type || 'image/jpeg' });
-    } catch (e) {
-      named = null;                 // very old WebKit has no File constructor
-    }
-
-    var settled = false;
-    function once(state, why) {
-      if (settled) return;
-      settled = true;
-      back(state, why, named || file, name);
-    }
-
-    function download(state, why) {
-      try {
-        var url = URL.createObjectURL(named || file);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        // Safari needs the url alive past the click.
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-        once(state || 'downloaded', why);
-      } catch (e) {
-        once('failed', (why ? why + '/' : '') + (e && e.name));
-      }
-    }
-
-    if (mode !== 'share') { download(); return; }
-
-    if (!(named && navigator.canShare && navigator.share &&
-          navigator.canShare({ files: [named] }))) {
-      download('fellback', 'no share');
-      return;
-    }
-
-    // Twelve seconds, not sixty. The sheet opens instantly; if nothing has
-    // come back by then it is not coming, and a minute of staring at a
-    // message is how this looked broken three times running.
-    var give = setTimeout(function () { once('nosay'); }, 12000);
-    try {
-      navigator.share({ files: [named] })
-        .then(function () { clearTimeout(give); once('shared'); })
-        .catch(function (err) {
-          clearTimeout(give);
-          var n = (err && err.name) || 'Error';
-          if (n === 'AbortError') { once('cancelled'); return; }
-          download('fellback', n);
-        });
-    } catch (err) {
-      clearTimeout(give);
-      download('fellback', (err && err.name) || 'threw');
-    }
-  }
-
-  // The same two numbers from_drive.py gates on, so the phone and the
-  // machine agree about what is worth sending. Under MIN it is refused
-  // outright; under PREFER it goes through with a warning, because the card
-  // draws a bottle up to 330px and the audit penalises anything enlarged.
-  var MIN_EDGE = 400, PREFER_EDGE = 650;
-
-  // Measure before sending. These come off the web, where half of what looks
-  // fine on a product page is 143x417, and finding that out here saves a
-  // round trip through OneDrive and a cut-out that was never going to work.
-  function measure(file, then) {
-    // Answer exactly once, whatever happens. The first version had no
-    // timeout, and an image that neither loads nor errors -- which a phone
-    // can produce from a large HEIC, or a file the Photos picker hands over
-    // lazily -- left the panel saying "Checking it..." for ever. Measuring
-    // is a courtesy; sending the picture is the point, so an unanswered
-    // measure must never be able to stop it.
-    var done = false;
-    var url = null;
-    function finish(edge, w, h) {
-      if (done) return;
-      done = true;
-      if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
-      then(edge, w, h);
-    }
-    var timer = setTimeout(function () { finish(null); }, 2500);
-
-    try {
-      url = URL.createObjectURL(file);
-    } catch (e) {
-      clearTimeout(timer);
-      finish(null);
-      return;
-    }
-
-    var img = new Image();
-    img.onload = function () {
-      clearTimeout(timer);
-      finish(Math.max(img.naturalWidth, img.naturalHeight),
-             img.naturalWidth, img.naturalHeight);
-    };
-    img.onerror = function () {
-      clearTimeout(timer);
-      finish(null);        // HEIC often will not decode here; let it through
-    };
-    img.src = url;
-  }
-
-  // Which bottle the panel is offering for, and how it reports back. The
-  // input lives in the markup now and is wired once, so it cannot close over
-  // a bottle the way a freshly built one did.
-  var addShotFor = null, addShotSay = function () {};
-  var lastPicked = null, lastName = null;
-
-  // What the last attempt actually did, shown under the panel. This is
-  // being debugged on a phone I cannot reach, and "it is stuck" is not
-  // something I can act on -- the state it is stuck in, is.
-  function trace(parts) {
-    var el = $('c-addshot-trace');
-    if (!el) return;
-    el.textContent = parts.filter(Boolean).join(' · ');
-    el.hidden = !parts.length;
-  }
-
-  function wireAddShot() {
-    var inp = $('c-addshot-file');
-    if (!inp) return;
-
-    // Opt-in share, using the file already picked and renamed. It costs
-    // nothing to offer and may be one tap on a phone whose sheet behaves;
-    // the file is in Downloads either way, so this cannot lose anything.
-    $('c-addshot-alt').addEventListener('click', function () {
-      var b = addShotFor;
-      if (!b || !lastPicked) return;
-      addShotSay('sheet');
-      trace([lastName, 'sharing…']);
-      deliver(b, lastPicked, 'share', function (state, why) {
-        trace([lastName, state, why]);
-        addShotSay(state);
-      });
-    });
-    inp.addEventListener('change', function () {
-      var b = addShotFor;
-      var f = inp.files && inp.files[0];
-      // let the same file be picked twice running; without this a second
-      // attempt at the same picture fires no change event at all
-      inp.value = '';
-      if (!b || !f) return;
-
-      var kB = Math.round(f.size / 1024) + 'kB';
-      var canShare = !!(navigator.canShare && navigator.share);
-      var sent = null, sentWhy = null, size = null;
-
-      function report() {
-        if (!sent) return;
-        trace([kB, size || 'measuring…', sent, sentWhy]);
-        addShotSay(sent, size && size.small ? size : null);
-      }
-
-      // SHARE FIRST, synchronously, while the tap is still live.
-      //
-      // This used to measure the picture and share afterwards, which reads
-      // better and does not work: iOS only allows navigator.share() during
-      // a live user activation, and an await of any length spends it. The
-      // share then rejects with NotAllowedError and the whole thing reported
-      // "did not go through" -- which is exactly what happened.
-      //
-      // The size check is advice, so it can arrive late. Delivery cannot.
-      // DOWNLOAD FIRST, not the share sheet.
-      //
-      // The sheet was the nice path and on this phone it does not come back
-      // at all -- the promise never settles, the twelve-second giving-up
-      // message is what arrives. A download needs no activation, no promise
-      // and no sheet: an <a download> click, which cannot hang. It costs one
-      // extra step, moving it out of Downloads, and that step always works.
-      //
-      // The sheet is still there as a button for anyone whose phone does
-      // settle it, but it is opt-in now rather than in the way.
-      try {
-        addShotSay('working');
-        deliver(b, f, 'download', function (state, why, named, name) {
-          sent = state; sentWhy = why || null;
-          if (named) { lastPicked = named; lastName = name; }
-          $('c-addshot-alt').hidden = !(named && navigator.canShare);
-          report();
-        });
-      } catch (e) {
-        sent = 'failed'; sentWhy = (e && e.name) || 'threw';
-        report();
-      }
-
-      // ...and measure alongside, folding the verdict in when it lands.
-      measure(f, function (edge, w, h) {
-        size = edge === null
-          ? 'size unreadable'
-          : { edge: edge, w: w, h: h, small: edge < PREFER_EDGE,
-              toString: function () { return edge + 'px (' + w + '×' + h + ')'; } };
-        if (edge !== null && edge < MIN_EDGE) {
-          trace([kB, String(size), 'sent anyway, too small']);
-          addShotSay('toosmall', size);
-          return;
-        }
-        report();
-      });
-    });
   }
 
   // One string per bottle to match against: brand, product and size together.
@@ -2649,7 +2419,6 @@
     });
     $('btn-drill-check').addEventListener('click', checkDrill);
     $('btn-card-back').addEventListener('click', closeCard);
-    wireAddShot();
 
     $('btn-brand-back').addEventListener('click', function () { setTab('brands'); });
     $('b-toshoot').addEventListener('click', function () {
