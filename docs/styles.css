@@ -1242,3 +1242,89 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-size:14px;font-weight:600;color:var(--ink);
   font-variant-numeric:tabular-nums;text-align:right;
 }
+
+
+/* ============================================================
+   ADDING A PHOTOGRAPH FROM A PHONE
+   ============================================================ */
+.addshot{
+  background:var(--surface-2);
+  border:1px dashed var(--line);
+  border-radius:var(--r-lg);
+  padding:11px 14px 10px;
+  margin:0 0 12px;
+}
+.addshot__row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.addshot__l{font-size:13.5px;font-weight:600;color:var(--ink-2);letter-spacing:-.01em}
+.addshot__say{
+  font-size:11.5px;color:var(--ink-3);
+  margin:7px 0 0;line-height:1.4;
+}
+.addshot__say b{
+  color:var(--ink-2);font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.btn--small{
+  /* .btn is width:100% for the full-bleed buttons at the foot of a view.
+     Without overriding it here the button took the whole row and squeezed
+     "No photograph yet" into a three-line sliver beside it. */
+  width:auto;
+  flex:0 0 auto;
+  padding:7px 15px;
+  font-size:13px;font-weight:600;
+  border-radius:var(--r-pill);
+  border:1px solid var(--ink);
+  background:var(--ink);color:#fff;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn--small:disabled{opacity:.45;cursor:default}
+
+/* ---------- the to-shoot banner ---------- */
+.toshoot{
+  display:grid;
+  grid-template-columns:34px 1fr auto;
+  align-items:center;gap:11px;
+  width:100%;
+  padding:9px 14px;
+  margin:0 0 10px;
+  border:1px solid var(--line);
+  border-radius:var(--r-card);
+  background:var(--surface);
+  text-align:left;font:inherit;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.toshoot[hidden]{display:none}
+.toshoot__mark{
+  width:34px;height:34px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.toshoot__mark svg{
+  width:19px;height:19px;fill:none;stroke:var(--ink-2);
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.toshoot__mid{display:flex;flex-direction:column;gap:1px;min-width:0}
+.toshoot__n{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.toshoot__sub{
+  font-size:11.5px;color:var(--ink-3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.toshoot__go{
+  font-size:12px;font-weight:600;color:var(--ink-2);
+  letter-spacing:.01em;white-space:nowrap;
+}
+.toshoot.is-on{background:var(--ink);border-color:var(--ink)}
+.toshoot.is-on .toshoot__n,.toshoot.is-on .toshoot__go{color:#fff}
+.toshoot.is-on .toshoot__sub{color:rgba(255,255,255,.65)}
+.toshoot.is-on .toshoot__mark{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
+.toshoot.is-on .toshoot__mark svg{stroke:#fff}
+
+/* a bottle with no photograph, in either list */
+.bitem__right{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:0 0 auto}
+.bitem__cases{
+  font-size:10.5px;color:var(--ink-3);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.bitem.is-noshot .tile__shot{opacity:.5}

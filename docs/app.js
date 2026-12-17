@@ -142,7 +142,7 @@
     var fig = $('shot');
     fig.innerHTML = drawnBottle(b);
     fig.classList.remove('has-photo');
-    if (!b.u) return;
+    if (!b.u || needsShot(b)) return;   // known missing: do not ask for a 404
 
     // Try the photo; keep the drawing until it actually decodes, so a missing
     // file or a dead connection just leaves the drawn bottle in place.
@@ -583,7 +583,11 @@
     var fig = document.createElement('div');
     fig.className = 'tile__shot';
     fig.innerHTML = drawnBottle(b);
-    if (b.u) {
+    // Do not ask for a photograph the app already knows is not there. The
+    // to-shoot list is 117 rows of exactly those, and without this it fired
+    // 117 requests that could only 404 -- on a phone, over mobile data, to
+    // draw the fallback it had already drawn.
+    if (b.u && !needsShot(b)) {
       var img = new Image();
       img.alt = '';
       img.decoding = 'async';
@@ -767,7 +771,7 @@
     var fig = $('c-shot');
     fig.innerHTML = drawnBottle(b);
     fig.classList.remove('has-photo');
-    if (b.u) {
+    if (b.u && !needsShot(b)) {        // known missing: do not ask for a 404
       var img = new Image();
       img.alt = b.n;
       img.decoding = 'async';
@@ -806,7 +810,47 @@
       true, 'Average retail in ' + b.t + ' at ' + b.s +
             ' · a dash means that brand sells nothing there');
 
+    renderAddShot(b);
     renderAlso(b);
+  }
+
+  var SAY = {
+    working:    'Preparing it…',
+    shared:     'Sent. Save it into the drop folder and it files itself.',
+    downloaded: 'Saved to your downloads. Move it to the drop folder.',
+    cancelled:  'Cancelled. The photograph was not sent.',
+    failed:     'That did not go through. Try again, or send it to me in chat.'
+  };
+
+  function renderAddShot(b) {
+    var box = $('c-addshot');
+    if (!needsShot(b)) { box.hidden = true; return; }
+
+    var name = b.u + '.jpg';
+    $('c-addshot-name').textContent = name;
+    $('c-addshot-say').innerHTML = '';
+    $('c-addshot-say').appendChild(document.createTextNode('Saves as '));
+    var strong = document.createElement('b');
+    strong.textContent = name;
+    $('c-addshot-say').appendChild(strong);
+    $('c-addshot-say').appendChild(
+      document.createTextNode(' so it files itself.'));
+
+    var btn = $('c-addshot-btn');
+    btn.textContent = 'Take one';
+    btn.disabled = false;
+    // replace rather than add: renderCard runs again for every bottle opened,
+    // and a listener per visit would fire once per card ever seen
+    btn.onclick = function () {
+      takePhoto(b, function (state) {
+        $('c-addshot-say').textContent = SAY[state] || state;
+        if (state === 'working') { btn.disabled = true; return; }
+        btn.disabled = false;
+        btn.textContent = (state === 'shared' || state === 'downloaded')
+          ? 'Take another' : 'Take one';
+      });
+    };
+    box.hidden = false;
   }
 
   // Everything else the brand sells, whatever the size -- the one question a
@@ -902,6 +946,90 @@
     return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
 
+  // ============================================================
+  // ADDING A PHOTOGRAPH FROM A PHONE
+  // ============================================================
+  // The library files on the UPC and nothing else. Naming by product name
+  // looks easier and is a trap: 255 of the 748 names in the bank belong to
+  // more than one row, so "Soon Hari Lychee.jpg" could be the 375mL or the
+  // 750mL and from_incoming.py would silently pick whichever it saw first.
+  //
+  // So the phone's whole job is: take the picture, and hand back a file
+  // already called <upc>.jpg. Nothing here cuts the background out -- that
+  // needs rembg on a real machine -- it only gets a correctly named original
+  // into the drop folder, which syncs from OneDrive on its own.
+  var NEEDS = (function () {
+    var m = {};
+    var list = window.NEEDSHOT || [];
+    for (var i = 0; i < list.length; i++) m[list[i]] = 1;
+    return m;
+  })();
+
+  function needsShot(b) {
+    return !!(b && b.u && NEEDS[b.u]);
+  }
+
+  function needShotList() {
+    return BOTTLES.filter(needsShot)
+                  .sort(function (x, y) { return (y.v || 0) - (x.v || 0); });
+  }
+
+  // Share beats download where it exists: it hands the renamed file straight
+  // to OneDrive in one tap. Where it does not, the file lands in Downloads
+  // and has to be moved, which is the same work with an extra step.
+  function sharePhoto(b, file, onDone) {
+    var ext = (/\.[a-z0-9]+$/i.exec(file.name) || ['.jpg'])[0].toLowerCase();
+    if (ext === '.jpeg') ext = '.jpg';
+    var named;
+    try {
+      named = new File([file], b.u + ext, { type: file.type || 'image/jpeg' });
+    } catch (e) {
+      named = null;            // very old WebKit has no File constructor
+    }
+
+    if (named && navigator.canShare && navigator.canShare({ files: [named] })) {
+      navigator.share({ files: [named] })
+        .then(function () { onDone('shared'); })
+        .catch(function (err) {
+          // a cancelled share is the player changing their mind, not a fault
+          onDone(err && err.name === 'AbortError' ? 'cancelled' : 'failed');
+        });
+      return;
+    }
+
+    var blob = named || file;
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = b.u + ext;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Safari needs the url alive past the click; a minute is plenty and the
+    // page is unlikely to still be open after it.
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    onDone('downloaded');
+  }
+
+  function takePhoto(b, say) {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    // asks for the rear camera; a phone that ignores it offers the library,
+    // which is also fine -- a shot taken a minute ago is just as good
+    inp.capture = 'environment';
+    inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      say('working');
+      sharePhoto(b, f, say);
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+
   // One string per bottle to match against: brand, product and size together.
   // Built once -- it is 1,117 strings and the search runs on every keystroke.
   var HAY = (function () {
@@ -931,6 +1059,46 @@
   }
 
   var brandQuery = '';
+  var shootOnly = false;
+
+  // One row, used by both the search results and the to-shoot list.
+  function bottleRow(x) {
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'bitem' + (needsShot(x) ? ' is-noshot' : '');
+    row.appendChild(miniShot(x));
+
+    var mid = document.createElement('span');
+    mid.className = 'bitem__mid';
+    var nm = document.createElement('span');
+    nm.className = 'bitem__name';
+    nm.textContent = x.n;
+    mid.appendChild(nm);
+    var sub = document.createElement('span');
+    sub.className = 'bitem__sub';
+    // the size belongs here, not only on the card: it is half the question
+    sub.textContent = [x.s, x.k ? x.k + 'pk' : null, x.t]
+      .filter(Boolean).join(' · ');
+    mid.appendChild(sub);
+    row.appendChild(mid);
+
+    var right = document.createElement('span');
+    right.className = 'bitem__right';
+    var pr = document.createElement('span');
+    pr.className = 'bitem__price';
+    pr.textContent = money(x.p);
+    right.appendChild(pr);
+    if (needsShot(x) && x.v) {
+      var v = document.createElement('span');
+      v.className = 'bitem__cases';
+      v.textContent = num(x.v) + ' cs';
+      right.appendChild(v);
+    }
+    row.appendChild(right);
+
+    row.addEventListener('click', function () { openCard(x, 'brands'); });
+    return row;
+  }
 
   function renderBrands() {
     var q = normBrand(brandQuery);
@@ -953,39 +1121,35 @@
     $('b-brands-n').textContent = rows.length ? num(rows.length) : '';
     $('b-list').hidden = q && !rows.length;
 
+    // The to-shoot list replaces the search results when it is on, because
+    // they answer different questions and stacking them makes neither
+    // readable on a phone.
+    if (shootOnly) hits = needShotList();
+
+    var tsn = needShotList().length;
+    var ts = $('b-toshoot');
+    ts.hidden = !!q || !tsn;
+    ts.classList.toggle('is-on', shootOnly);
+    $('b-toshoot-n').textContent = num(tsn) + ' still need a photo';
+    $('b-toshoot-sub').textContent = shootOnly
+      ? 'Biggest sellers first · tap one to add it'
+      : 'Biggest sellers first';
+    $('b-toshoot-go').textContent = shootOnly ? 'Hide' : 'Show';
+
+    if (shootOnly) {
+      $('b-count').textContent = num(tsn) + ' to shoot';
+      $('b-brands-h').hidden = true;
+      $('b-list').hidden = true;
+      $('b-none').hidden = true;
+    }
+
     var bl = $('b-bottles');
     $('b-bottles-h').hidden = !hits.length;
+    $('b-bottles-h').firstChild.nodeValue = shootOnly ? 'To shoot' : 'Bottles';
     $('b-bottles-n').textContent = hits.length ? num(hits.length) : '';
     bl.hidden = !hits.length;
     bl.innerHTML = '';
-    hits.forEach(function (x) {
-      var row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'bitem';
-      row.appendChild(miniShot(x));
-
-      var mid = document.createElement('span');
-      mid.className = 'bitem__mid';
-      var nm = document.createElement('span');
-      nm.className = 'bitem__name';
-      nm.textContent = x.n;
-      mid.appendChild(nm);
-      var sub = document.createElement('span');
-      sub.className = 'bitem__sub';
-      // the size belongs here, not only on the card: it is half the question
-      sub.textContent = [x.s, x.k ? x.k + 'pk' : null, x.t]
-        .filter(Boolean).join(' · ');
-      mid.appendChild(sub);
-      row.appendChild(mid);
-
-      var pr = document.createElement('span');
-      pr.className = 'bitem__price';
-      pr.textContent = money(x.p);
-      row.appendChild(pr);
-
-      row.addEventListener('click', function () { openCard(x, 'brands'); });
-      bl.appendChild(row);
-    });
+    hits.forEach(function (x) { bl.appendChild(bottleRow(x)); });
 
     var list = $('b-list');
     list.innerHTML = '';
@@ -2244,8 +2408,14 @@
     $('btn-card-back').addEventListener('click', closeCard);
 
     $('btn-brand-back').addEventListener('click', function () { setTab('brands'); });
+    $('b-toshoot').addEventListener('click', function () {
+      shootOnly = !shootOnly;
+      renderBrands();
+    });
     $('b-search').addEventListener('input', function () {
       brandQuery = this.value;
+      // typing is asking a different question; drop out of the to-shoot list
+      if (brandQuery) shootOnly = false;
       renderBrands();
     });
     $('b-clear').addEventListener('click', function () {
