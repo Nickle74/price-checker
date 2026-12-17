@@ -836,6 +836,9 @@
                'Move it to the drop folder.';
       case 'cancelled':
         return 'Cancelled. Nothing was sent.';
+      case 'nosay':
+        return 'The share sheet never came back. Try again, or use the '
+             + 'download instead.';
       default:
         return 'That did not go through. Try again, or send it to me in chat.';
     }
@@ -1035,11 +1038,22 @@
     }
 
     if (named && navigator.canShare && navigator.canShare({ files: [named] })) {
+      // Answer once, and never wait for ever. A share sheet the player
+      // dismisses in an unusual way can leave this promise unsettled, and
+      // the panel would sit on its last message with no way forward.
+      var settled = false;
+      function once(state) {
+        if (settled) return;
+        settled = true;
+        onDone(state);
+      }
+      var give = setTimeout(function () { once('nosay'); }, 60000);
       navigator.share({ files: [named] })
-        .then(function () { onDone('shared'); })
+        .then(function () { clearTimeout(give); once('shared'); })
         .catch(function (err) {
+          clearTimeout(give);
           // a cancelled share is the player changing their mind, not a fault
-          onDone(err && err.name === 'AbortError' ? 'cancelled' : 'failed');
+          once(err && err.name === 'AbortError' ? 'cancelled' : 'failed');
         });
       return;
     }
@@ -1068,16 +1082,39 @@
   // fine on a product page is 143x417, and finding that out here saves a
   // round trip through OneDrive and a cut-out that was never going to work.
   function measure(file, then) {
-    var url = URL.createObjectURL(file);
+    // Answer exactly once, whatever happens. The first version had no
+    // timeout, and an image that neither loads nor errors -- which a phone
+    // can produce from a large HEIC, or a file the Photos picker hands over
+    // lazily -- left the panel saying "Checking it..." for ever. Measuring
+    // is a courtesy; sending the picture is the point, so an unanswered
+    // measure must never be able to stop it.
+    var done = false;
+    var url = null;
+    function finish(edge, w, h) {
+      if (done) return;
+      done = true;
+      if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+      then(edge, w, h);
+    }
+    var timer = setTimeout(function () { finish(null); }, 2500);
+
+    try {
+      url = URL.createObjectURL(file);
+    } catch (e) {
+      clearTimeout(timer);
+      finish(null);
+      return;
+    }
+
     var img = new Image();
     img.onload = function () {
-      var edge = Math.max(img.naturalWidth, img.naturalHeight);
-      URL.revokeObjectURL(url);
-      then(edge, img.naturalWidth, img.naturalHeight);
+      clearTimeout(timer);
+      finish(Math.max(img.naturalWidth, img.naturalHeight),
+             img.naturalWidth, img.naturalHeight);
     };
     img.onerror = function () {
-      URL.revokeObjectURL(url);
-      then(null);          // HEIC often will not decode here; let it through
+      clearTimeout(timer);
+      finish(null);        // HEIC often will not decode here; let it through
     };
     img.src = url;
   }
@@ -1086,6 +1123,16 @@
   // input lives in the markup now and is wired once, so it cannot close over
   // a bottle the way a freshly built one did.
   var addShotFor = null, addShotSay = function () {};
+
+  // What the last attempt actually did, shown under the panel. This is
+  // being debugged on a phone I cannot reach, and "it is stuck" is not
+  // something I can act on -- the state it is stuck in, is.
+  function trace(parts) {
+    var el = $('c-addshot-trace');
+    if (!el) return;
+    el.textContent = parts.filter(Boolean).join(' · ');
+    el.hidden = !parts.length;
+  }
 
   function wireAddShot() {
     var inp = $('c-addshot-file');
@@ -1098,17 +1145,37 @@
       inp.value = '';
       if (!b || !f) return;
 
-      addShotSay('working');
-      measure(f, function (edge, w, h) {
-        if (edge !== null && edge < MIN_EDGE) {
-          addShotSay('toosmall', { edge: edge, w: w, h: h });
-          return;
-        }
-        sharePhoto(b, f, function (state) {
-          addShotSay(state, edge !== null && edge < PREFER_EDGE
-            ? { edge: edge, w: w, h: h, small: true } : null);
+      var canShare = !!(navigator.canShare && navigator.share);
+      trace(['picked ' + Math.round(f.size / 1024) + 'kB',
+             f.type || 'unknown type',
+             canShare ? 'share available' : 'download only']);
+
+      // Nothing past here may leave the panel without an answer.
+      try {
+        addShotSay('working');
+        measure(f, function (edge, w, h) {
+          var size = edge === null ? 'size unreadable'
+                                   : edge + 'px (' + w + '×' + h + ')';
+          if (edge !== null && edge < MIN_EDGE) {
+            trace(['picked ' + Math.round(f.size / 1024) + 'kB', size, 'refused']);
+            addShotSay('toosmall', { edge: edge, w: w, h: h });
+            return;
+          }
+          try {
+            sharePhoto(b, f, function (state) {
+              trace(['picked ' + Math.round(f.size / 1024) + 'kB', size, state]);
+              addShotSay(state, edge !== null && edge < PREFER_EDGE
+                ? { edge: edge, w: w, h: h, small: true } : null);
+            });
+          } catch (e) {
+            trace([size, 'send threw', e && e.name]);
+            addShotSay('failed');
+          }
         });
-      });
+      } catch (e) {
+        trace(['threw', e && e.name, e && String(e.message).slice(0, 60)]);
+        addShotSay('failed');
+      }
     });
   }
 

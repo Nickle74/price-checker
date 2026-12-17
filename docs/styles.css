@@ -1342,3 +1342,10 @@ label.btn--small{display:inline-block;text-align:center;line-height:1.2}
 /* a published photograph the audit calls a box */
 .addshot.is-poor{border-style:solid;border-color:var(--mid);background:#FDF8EE}
 .addshot.is-poor .addshot__l{color:var(--mid)}
+.addshot__trace{
+  font-size:10.5px;color:var(--ink-3);
+  margin:5px 0 0;line-height:1.35;
+  font-variant-numeric:tabular-nums;
+  word-break:break-word;
+}
+.addshot__trace[hidden]{display:none}

@@ -259,8 +259,12 @@
         </div>
         <input class="addshot__file" id="c-addshot-file" type="file" accept="image/*">
         <p class="addshot__say" id="c-addshot-say">
-          Saves as <b id="c-addshot-name">—</b> so it files itself.
+          Saves as <b id="c-addshot-name">&mdash;</b> so it files itself.
         </p>
+        <!-- What the last attempt actually did. Being debugged on a phone
+             I cannot reach, where "it is stuck" is not actionable but the
+             state it is stuck in is. -->
+        <p class="addshot__trace" id="c-addshot-trace" hidden></p>
       </div>
       <div class="bottle__tags" id="c-tags"></div>
       <h2 class="cardname" id="c-name">Bottle</h2>
