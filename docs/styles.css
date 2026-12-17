@@ -1349,3 +1349,12 @@ label.btn--small{display:inline-block;text-align:center;line-height:1.2}
   word-break:break-word;
 }
 .addshot__trace[hidden]{display:none}
+.addshot__alt{
+  display:block;width:100%;
+  margin:8px 0 0;padding:7px 12px;
+  border:1px solid var(--line);border-radius:var(--r-pill);
+  background:var(--surface);
+  font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.addshot__alt[hidden]{display:none}

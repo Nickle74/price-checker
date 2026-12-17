@@ -261,6 +261,13 @@
         <p class="addshot__say" id="c-addshot-say">
           Saves as <b id="c-addshot-name">&mdash;</b> so it files itself.
         </p>
+        <!-- The share sheet is the nice path and it is not a reliable one:
+             iOS can leave its promise unsettled when the sheet is dismissed.
+             This needs no share API at all, so it is always available once
+             something has been picked. -->
+        <button class="addshot__alt" id="c-addshot-alt" type="button" hidden>
+          Share it to OneDrive instead
+        </button>
         <!-- What the last attempt actually did. Being debugged on a phone
              I cannot reach, where "it is stuck" is not actionable but the
              state it is stuck in is. -->

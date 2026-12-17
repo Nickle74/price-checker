@@ -26,10 +26,18 @@ itself.
    the bottle. The search reads bottle names as well as brands, in any word
    order.
 3. Open it, tap **Add a photo**, pick what you saved.
-4. It comes back named by its UPC — `850332003640.jpg`. Share it to
-   OneDrive, into `incoming`.
+4. It saves straight to your **Downloads**, already named by its UPC —
+   `850332003640.jpg`. Move it into `incoming`.
 
 Next time you ask me, it files itself.
+
+There is a *Share it to OneDrive instead* button under the message, which is
+one tap rather than two when it works. It is not the default because on some
+phones — yours included — the share sheet opens and its promise never comes
+back, so the app sat there saying nothing useful. The download needs no
+sheet and cannot hang, so that is what happens first. The file is in
+Downloads either way before the share is even attempted, so trying it costs
+nothing.
 
 ## What the app checks, and what it cannot
 
