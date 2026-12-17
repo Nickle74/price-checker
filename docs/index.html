@@ -325,11 +325,17 @@
         <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8 20 20"/></svg>
         <input class="search__in" id="b-search" type="search" inputmode="search"
                autocomplete="off" autocorrect="off" spellcheck="false"
-               placeholder="Find a brand" aria-label="Find a brand">
+               placeholder="Find a brand or bottle" aria-label="Find a brand or bottle">
         <button class="search__x" id="b-clear" type="button" aria-label="Clear" hidden>&times;</button>
       </div>
       <p class="brands__count" id="b-count"></p>
+      <h3 class="bgroup__h" id="b-brands-h" hidden>Brands<span class="bgroup__n" id="b-brands-n"></span></h3>
       <div class="brands" id="b-list"></div>
+      <!-- Half the book has a product name that does not lead with the brand,
+           so a search that only reads brands cannot find the bottle in your
+           hand. These are the bottles themselves, straight to the card. -->
+      <h3 class="bgroup__h" id="b-bottles-h" hidden>Bottles<span class="bgroup__n" id="b-bottles-n"></span></h3>
+      <div class="bgroup" id="b-bottles" hidden></div>
       <p class="brands__none" id="b-none" hidden>Nothing by that name.</p>
     </div>
   </section>
@@ -393,8 +399,10 @@
         <h3>Brands</h3>
         <p>The book cut the other way. Learn fixes a size and walks a category;
         this fixes a brand and shows the lot &mdash; every expression, every
-        size, every tier, cheapest first. Search by name, and tap any bottle
-        for its card.</p>
+        size, every tier, cheapest first.</p>
+        <p>The search finds <b>bottles as well as brands</b>, so you can look
+        one up from what is on the label without knowing whose it is. Any word
+        order will do: <i>lychee soon hari</i> finds it. Tap for the card.</p>
         <p>The <b>Typical</b> figure is the median, not the average, and it is
         usually the more honest number: Crown Royal runs from $15.99 to
         $140.99, but the middle of the twenty-five is $26.99.</p>

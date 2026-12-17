@@ -1205,6 +1205,10 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-size:10.5px;font-weight:600;color:var(--ink-3);
   letter-spacing:.02em;
 }
+/* display:flex above beats the hidden attribute's default display:none, so
+   the "Brands" heading stayed on screen over an empty list when a search
+   matched only bottles. */
+.bgroup__h[hidden]{display:none}
 .bgroup{
   background:var(--surface);
   border:1px solid var(--line);

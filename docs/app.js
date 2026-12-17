@@ -902,6 +902,34 @@
     return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
 
+  // One string per bottle to match against: brand, product and size together.
+  // Built once -- it is 1,117 strings and the search runs on every keystroke.
+  var HAY = (function () {
+    return BOTTLES.map(function (b) {
+      return normBrand(b.b + ' ' + b.n + ' ' + b.s);
+    });
+  })();
+
+  // Every word must appear somewhere, in any order. Typing what is on the
+  // label is not typing the catalogue's word order: "lychee soon hari" should
+  // find Soon Hari Lychee, and "tito 1.75" should find the handle.
+  function findBottles(raw, cap) {
+    var toks = (raw || '').split(/\s+/).map(normBrand).filter(Boolean);
+    if (!toks.length) return [];
+    var out = [];
+    for (var i = 0; i < HAY.length && out.length < cap; i++) {
+      var hay = HAY[i], ok = true;
+      for (var t = 0; t < toks.length; t++) {
+        if (hay.indexOf(toks[t]) < 0) { ok = false; break; }
+      }
+      if (ok) out.push(BOTTLES[i]);
+    }
+    // biggest sellers first: looking a bottle up in a shop, the one that
+    // moves is the one you probably have in your hand
+    out.sort(function (x, y) { return (y.v || 0) - (x.v || 0); });
+    return out;
+  }
+
   var brandQuery = '';
 
   function renderBrands() {
@@ -910,11 +938,54 @@
       return normBrand(e.name).indexOf(q) >= 0;
     }) : BRANDS;
 
+    var hits = q ? findBottles(brandQuery, 40) : [];
+
     $('b-clear').hidden = !brandQuery;
     $('b-count').textContent = q
-      ? num(rows.length) + (rows.length === 1 ? ' brand' : ' brands') + ' matching'
+      ? num(rows.length) + (rows.length === 1 ? ' brand' : ' brands') + ', ' +
+        num(hits.length) + (hits.length === 1 ? ' bottle' : ' bottles')
       : num(BRANDS.length) + ' brands · ' + num(BOTTLES.length) + ' bottles';
-    $('b-none').hidden = rows.length > 0;
+    $('b-none').hidden = rows.length > 0 || hits.length > 0;
+
+    // Headings only while searching. With no query this is the brand index
+    // and a "Brands" heading over it says nothing.
+    $('b-brands-h').hidden = !q || !rows.length;
+    $('b-brands-n').textContent = rows.length ? num(rows.length) : '';
+    $('b-list').hidden = q && !rows.length;
+
+    var bl = $('b-bottles');
+    $('b-bottles-h').hidden = !hits.length;
+    $('b-bottles-n').textContent = hits.length ? num(hits.length) : '';
+    bl.hidden = !hits.length;
+    bl.innerHTML = '';
+    hits.forEach(function (x) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'bitem';
+      row.appendChild(miniShot(x));
+
+      var mid = document.createElement('span');
+      mid.className = 'bitem__mid';
+      var nm = document.createElement('span');
+      nm.className = 'bitem__name';
+      nm.textContent = x.n;
+      mid.appendChild(nm);
+      var sub = document.createElement('span');
+      sub.className = 'bitem__sub';
+      // the size belongs here, not only on the card: it is half the question
+      sub.textContent = [x.s, x.k ? x.k + 'pk' : null, x.t]
+        .filter(Boolean).join(' · ');
+      mid.appendChild(sub);
+      row.appendChild(mid);
+
+      var pr = document.createElement('span');
+      pr.className = 'bitem__price';
+      pr.textContent = money(x.p);
+      row.appendChild(pr);
+
+      row.addEventListener('click', function () { openCard(x, 'brands'); });
+      bl.appendChild(row);
+    });
 
     var list = $('b-list');
     list.innerHTML = '';
