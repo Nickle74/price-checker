@@ -1328,3 +1328,17 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 .bitem.is-noshot .tile__shot{opacity:.5}
+
+/* The file input is a real input with a real label, so it must not be
+   display:none -- Safari will not open a picker for one. Hidden the
+   accessible way instead: present, focusable, zero size. */
+.addshot__file{
+  position:absolute;width:1px;height:1px;
+  padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+/* the label is a .btn, which is a block element by default */
+label.btn--small{display:inline-block;text-align:center;line-height:1.2}
+/* a published photograph the audit calls a box */
+.addshot.is-poor{border-style:solid;border-color:var(--mid);background:#FDF8EE}
+.addshot.is-poor .addshot__l{color:var(--mid)}

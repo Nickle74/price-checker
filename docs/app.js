@@ -841,37 +841,41 @@
     }
   }
 
+  // Every bottle with a UPC can take a photograph, not only the ones with
+  // none. Jack Daniel's Black is the case that made this obvious: both the
+  // 750mL and the 1.75L are published, both score "boxed" in the audit, and
+  // between them they are 87,000 cases. There was no way to offer a better
+  // one without an empty card to hang the offer on.
   function renderAddShot(b) {
     var box = $('c-addshot');
-    if (!needsShot(b)) { box.hidden = true; return; }
+    if (!b.u) { box.hidden = true; return; }
 
+    var missing = needsShot(b);
+    var poor = isPoorShot(b);
     var name = b.u + '.jpg';
     var say = $('c-addshot-say');
-
-    function reset() {
-      say.innerHTML = '';
-      say.appendChild(document.createTextNode('Saves as '));
-      var strong = document.createElement('b');
-      strong.textContent = name;
-      say.appendChild(strong);
-      say.appendChild(document.createTextNode(
-        ' — at least ' + PREFER_EDGE + 'px, bottle alone, no carton.'));
-    }
-    reset();
-
     var btn = $('c-addshot-btn');
-    btn.textContent = 'Add a photo';
-    btn.disabled = false;
-    // replace rather than add: renderCard runs again for every bottle opened,
-    // and a listener per visit would fire once per card ever seen
-    btn.onclick = function () {
-      addPhoto(b, function (state, info) {
-        say.textContent = sayFor(state, info);
-        if (state === 'working') { btn.disabled = true; return; }
-        btn.disabled = false;
-        btn.textContent = (state === 'shared' || state === 'downloaded')
-          ? 'Add another' : 'Add a photo';
-      });
+
+    $('c-addshot-l').textContent = missing ? 'No photograph yet'
+      : poor ? 'This photograph is poor'
+             : 'Got a better photograph?';
+    btn.textContent = missing ? 'Add a photo' : 'Replace it';
+    box.classList.toggle('is-poor', !missing && poor);
+
+    say.innerHTML = '';
+    say.appendChild(document.createTextNode('Saves as '));
+    var strong = document.createElement('b');
+    strong.textContent = name;
+    say.appendChild(strong);
+    say.appendChild(document.createTextNode(
+      ' — at least ' + PREFER_EDGE + 'px, bottle alone, no carton.'));
+
+    addShotFor = b;
+    addShotSay = function (state, info) {
+      say.textContent = sayFor(state, info);
+      if (state === 'shared' || state === 'downloaded') {
+        btn.textContent = missing ? 'Add another' : 'Replace again';
+      }
     };
     box.hidden = false;
   }
@@ -988,13 +992,33 @@
     return m;
   })();
 
+  // Published, but the audit rates it a box rather than a bottle. Shipped
+  // only when the audit is current -- next_missing.py refuses to write this
+  // list when a photograph is newer than the audit that judged it, so an
+  // empty POORSHOT means "not known", never "none".
+  var POOR = (function () {
+    var m = {};
+    var list = window.POORSHOT || [];
+    for (var i = 0; i < list.length; i++) m[list[i]] = 1;
+    return m;
+  })();
+
   function needsShot(b) {
     return !!(b && b.u && NEEDS[b.u]);
   }
 
+  function isPoorShot(b) {
+    return !!(b && b.u && POOR[b.u]);
+  }
+
+  // Both kinds of gap, worst first within each: nothing at all, then the
+  // ones drawing a rectangle. A bottle with no photograph is further from
+  // right than one with a poor photograph, so it goes first regardless of
+  // what either sells.
   function needShotList() {
-    return BOTTLES.filter(needsShot)
-                  .sort(function (x, y) { return (y.v || 0) - (x.v || 0); });
+    var byVol = function (x, y) { return (y.v || 0) - (x.v || 0); };
+    return BOTTLES.filter(needsShot).sort(byVol)
+      .concat(BOTTLES.filter(isPoorShot).sort(byVol));
   }
 
   // Share beats download where it exists: it hands the renamed file straight
@@ -1058,33 +1082,34 @@
     img.src = url;
   }
 
-  function addPhoto(b, say) {
-    var inp = document.createElement('input');
-    inp.type = 'file';
-    inp.accept = 'image/*';
-    // No capture attribute on purpose. It forces the camera on a phone, and
-    // these come from the web: saved to Photos from a retailer's page, then
-    // picked here. Without it the picker offers Photos, Files and the camera,
-    // which covers every way one might arrive.
-    inp.style.display = 'none';
+  // Which bottle the panel is offering for, and how it reports back. The
+  // input lives in the markup now and is wired once, so it cannot close over
+  // a bottle the way a freshly built one did.
+  var addShotFor = null, addShotSay = function () {};
+
+  function wireAddShot() {
+    var inp = $('c-addshot-file');
+    if (!inp) return;
     inp.addEventListener('change', function () {
+      var b = addShotFor;
       var f = inp.files && inp.files[0];
-      inp.remove();
-      if (!f) return;
-      say('working');
+      // let the same file be picked twice running; without this a second
+      // attempt at the same picture fires no change event at all
+      inp.value = '';
+      if (!b || !f) return;
+
+      addShotSay('working');
       measure(f, function (edge, w, h) {
         if (edge !== null && edge < MIN_EDGE) {
-          say('toosmall', { edge: edge, w: w, h: h });
+          addShotSay('toosmall', { edge: edge, w: w, h: h });
           return;
         }
         sharePhoto(b, f, function (state) {
-          say(state, edge !== null && edge < PREFER_EDGE
+          addShotSay(state, edge !== null && edge < PREFER_EDGE
             ? { edge: edge, w: w, h: h, small: true } : null);
         });
       });
     });
-    document.body.appendChild(inp);
-    inp.click();
   }
 
   // One string per bottle to match against: brand, product and size together.
@@ -1145,10 +1170,11 @@
     pr.className = 'bitem__price';
     pr.textContent = money(x.p);
     right.appendChild(pr);
-    if (needsShot(x) && x.v) {
+    if (needsShot(x) || isPoorShot(x)) {
       var v = document.createElement('span');
       v.className = 'bitem__cases';
-      v.textContent = num(x.v) + ' cs';
+      v.textContent = (needsShot(x) ? 'no photo' : 'poor') +
+                      (x.v ? ' · ' + num(x.v) + ' cs' : '');
       right.appendChild(v);
     }
     row.appendChild(right);
@@ -1183,18 +1209,25 @@
     // readable on a phone.
     if (shootOnly) hits = needShotList();
 
-    var tsn = needShotList().length;
+    var nMissing = 0, nPoor = 0;
+    for (var i = 0; i < BOTTLES.length; i++) {
+      if (needsShot(BOTTLES[i])) nMissing++;
+      else if (isPoorShot(BOTTLES[i])) nPoor++;
+    }
+    var tsn = nMissing + nPoor;
     var ts = $('b-toshoot');
     ts.hidden = !!q || !tsn;
     ts.classList.toggle('is-on', shootOnly);
-    $('b-toshoot-n').textContent = num(tsn) + ' still need a photo';
+    $('b-toshoot-n').textContent = nPoor
+      ? num(nMissing) + ' missing · ' + num(nPoor) + ' poor'
+      : num(nMissing) + ' still need a photo';
     $('b-toshoot-sub').textContent = shootOnly
-      ? 'Biggest sellers first · tap one to add it'
-      : 'Biggest sellers first';
+      ? 'Biggest sellers first · tap one to fix it'
+      : 'Bottles worth a better picture';
     $('b-toshoot-go').textContent = shootOnly ? 'Hide' : 'Show';
 
     if (shootOnly) {
-      $('b-count').textContent = num(tsn) + ' to shoot';
+      $('b-count').textContent = num(tsn) + ' to fix';
       $('b-brands-h').hidden = true;
       $('b-list').hidden = true;
       $('b-none').hidden = true;
@@ -1202,7 +1235,7 @@
 
     var bl = $('b-bottles');
     $('b-bottles-h').hidden = !hits.length;
-    $('b-bottles-h').firstChild.nodeValue = shootOnly ? 'To shoot' : 'Bottles';
+    $('b-bottles-h').firstChild.nodeValue = shootOnly ? 'To fix' : 'Bottles';
     $('b-bottles-n').textContent = hits.length ? num(hits.length) : '';
     bl.hidden = !hits.length;
     bl.innerHTML = '';
@@ -2463,6 +2496,7 @@
     });
     $('btn-drill-check').addEventListener('click', checkDrill);
     $('btn-card-back').addEventListener('click', closeCard);
+    wireAddShot();
 
     $('btn-brand-back').addEventListener('click', function () { setTab('brands'); });
     $('b-toshoot').addEventListener('click', function () {

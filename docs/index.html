@@ -249,9 +249,15 @@
            offering to replace. -->
       <div class="addshot" id="c-addshot" hidden>
         <div class="addshot__row">
-          <span class="addshot__l">No photograph yet</span>
-          <button class="btn btn--small" id="c-addshot-btn" type="button">Add a photo</button>
+          <span class="addshot__l" id="c-addshot-l">No photograph yet</span>
+          <!-- A real input and a real label, not a button that clicks a
+               hidden input from script. Safari will not open a picker for an
+               input that is display:none, and a programmatic .click() on one
+               is the kind of thing a browser is entitled to ignore. A label
+               needs no script at all, so there is nothing left to block. -->
+          <label class="btn btn--small" id="c-addshot-btn" for="c-addshot-file">Add a photo</label>
         </div>
+        <input class="addshot__file" id="c-addshot-file" type="file" accept="image/*">
         <p class="addshot__say" id="c-addshot-say">
           Saves as <b id="c-addshot-name">—</b> so it files itself.
         </p>

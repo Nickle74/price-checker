@@ -62,6 +62,27 @@ get a shot thrown out, and only a person looking at it will catch them:
 Best of all is a plain white background. A retailer that publishes with the
 background already removed is better still.
 
+## Replacing one that is already there
+
+Any bottle takes a photograph, not only the ones with none. Where the audit
+rates the current picture a box rather than a bottle, the card says so and
+the button reads **Replace it**. Jack Daniel's Black is the case in point:
+both the 750mL and the 1.75L are published, both score "boxed", and between
+them they are 87,000 cases.
+
+Send it exactly the same way. The filename is the same, so nothing changes
+for you — but on this side a replacement is not the same as a new one:
+
+    cd "..\..\Bottle Shots"
+    python unfile.py <gtin14> --why "replaced with a better shot"
+    python from_incoming.py --replace --out batch.json
+    python make_cutouts.py batch.json --replace
+
+and **IMG_CACHE in sw.js has to be bumped**, because players already hold the
+old picture. A new photograph needs no bump; a replaced one does. Getting
+that wrong means the better picture never reaches anyone who has opened the
+app before.
+
 ## Why the UPC and not the name
 
 The library files on the UPC and nothing else. 255 of the 748 product names
