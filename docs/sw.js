@@ -7,8 +7,8 @@
    bottle keeps that picture for good. Replacing 165 crowd-sourced photos with
    clean cutouts changed nothing on screen until this bumped -- the app went
    on serving a hand holding a bottle from a cache it had no reason to doubt. */
-var CACHE = 'price-check-v55';
-var IMG_CACHE = 'price-check-img-v17';
+var CACHE = 'price-check-v56';
+var IMG_CACHE = 'price-check-img-v18';
 var IMG_CAP = 300;   // keep the installed footprint sane
 var ASSETS = [
   './',
