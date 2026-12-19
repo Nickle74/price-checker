@@ -54,7 +54,18 @@
     </header>
 
     <div class="scroll">
-      <h1 class="display">Think you know<br>what it costs?</h1>
+      <div class="opener">
+        <h1 class="display">Think you know what it costs?</h1>
+        <!-- Decoration, so aria-hidden: the headline beside it already asks
+             the question, and naming a bottle here would only add noise for
+             anyone listening. Starts hidden and is shown once the photograph
+             has decoded, so a failed load leaves the headline full width
+             instead of a gap. -->
+        <div class="opener__ask" id="opener-ask" aria-hidden="true" hidden>
+          <span class="opener__shot" id="opener-shot"></span>
+          <span class="opener__q">?</span>
+        </div>
+      </div>
       <p class="sub">Ten real bottles a round. Guess the average shelf price &mdash; the closer you land, the more you score.</p>
 
       <button class="hero" id="btn-play">

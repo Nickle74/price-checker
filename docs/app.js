@@ -473,6 +473,32 @@
   // ============================================================
   // HOME
   // ============================================================
+  /* The bottle on the start screen.
+
+     Drawn from HEROSHOT, which next_missing.py writes: the top 20 by volume,
+     keeping only those whose photograph is a clean cut-out. That filter
+     matters here and nowhere else -- this is the one shot in the app that
+     stands on the page's own background rather than on a light plate, so a
+     photograph carrying its own white would be a rectangle floating beside
+     the headline, and worse on the dark theme.
+
+     Picked once per open rather than inside renderHome, which runs again
+     every time you come back to this tab -- the bottle should not shuffle
+     while you are looking at it. */
+  function renderOpener() {
+    var pool = window.HEROSHOT || [];
+    if (!pool.length) return;
+    var upc = pool[Math.floor(Math.random() * pool.length)];
+    var img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.onload = function () {
+      $('opener-shot').appendChild(img);
+      $('opener-ask').hidden = false;
+    };
+    img.src = IMG_DIR + upc + '.webp';
+  }
+
   function renderHome() {
     var n = pool().length;
     var bits = [];
@@ -2499,6 +2525,7 @@
     $('btn-quit').addEventListener('click', quitRound);
     $('btn-home').addEventListener('click', quitRound);
     $('btn-guide-top').addEventListener('click', function () { setTab('guide'); });
+    renderOpener();
     $('btn-theme').addEventListener('click', toggleTheme);
     applyTheme(themeIsDark());   /* sync the button's label with the head script */
     watchSystemTheme();

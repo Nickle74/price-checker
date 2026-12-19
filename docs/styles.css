@@ -204,10 +204,36 @@ button{font:inherit;color:inherit;margin:0}
 /* ---------- home ---------- */
 .display{
   margin:16px 0 10px;
+  /* Evens the lines out now that the headline wraps on its own. Ignored by
+     anything that does not know it, which just wraps as before. */
+  text-wrap:balance;
   font-size:clamp(32px,8.6vw,40px);
   line-height:1.08;
   letter-spacing:-.04em;
   font-weight:500;
+}
+/* The start screen's bottle, beside the headline. */
+.opener{display:flex;align-items:center;gap:12px}
+.opener .display{flex:1 1 auto;min-width:0}
+/* display:flex beats the hidden attribute, exactly as it did on .bgroup__h.
+   Without this the box still takes its 62px and its gap while "hidden", so a
+   photograph that failed to load left a question mark floating beside a hole
+   instead of giving the width back to the headline. */
+.opener__ask[hidden]{display:none}
+.opener__ask{
+  flex:0 0 auto;
+  display:flex;align-items:center;gap:5px;
+  height:clamp(104px,15.5vh,132px);
+}
+.opener__shot{display:block;height:100%;width:clamp(50px,16.5vw,62px)}
+.opener__shot img{height:100%;width:100%;object-fit:contain;display:block}
+.opener__q{
+  /* Sized and weighted off the headline, because it is part of the
+     sentence: the bottle, and then the question about it. At --ink-3 it
+     read as a stray glyph rather than as something asked. */
+  font-size:clamp(30px,8.2vw,38px);
+  font-weight:500;letter-spacing:-.04em;line-height:1;
+  color:var(--ink-2);
 }
 .sub{
   margin:0 0 24px;
