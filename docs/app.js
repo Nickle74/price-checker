@@ -447,6 +447,7 @@
                'brands', 'brand', 'stats', 'guide'];
   function show(name) {
     VIEWS.forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    if (name === 'home') openerResume(); else openerStop();
     var inGame = (name === 'round' || name === 'reveal' || name === 'sum');
     $('tabs').hidden = inGame;
     var sc = $('view-' + name).querySelector('.scroll');
@@ -473,30 +474,105 @@
   // ============================================================
   // HOME
   // ============================================================
-  /* The bottle on the start screen.
+  /* The bottle on the start screen, and the slow shuffle through the pool.
 
-     Drawn from HEROSHOT, which next_missing.py writes: the top 20 by volume,
-     keeping only those whose photograph is a clean cut-out. That filter
-     matters here and nowhere else -- this is the one shot in the app that
-     stands on the page's own background rather than on a light plate, so a
-     photograph carrying its own white would be a rectangle floating beside
-     the headline, and worse on the dark theme.
+     ONE image element, faded down and back up around the swap, rather than
+     two layers crossfading. At 62px wide the difference is not visible, and
+     one element cannot get out of step with itself.
 
-     Picked once per open rather than inside renderHome, which runs again
-     every time you come back to this tab -- the bottle should not shuffle
-     while you are looking at it. */
+     The next photograph is decoded BEFORE the fade starts. Fading out and
+     only then asking the network leaves the slot empty for as long as the
+     request takes -- nothing on a desk, several seconds on a phone with one
+     bar, which is where this app actually gets used.
+
+     The cycle never stacks: each swap schedules the next when it finishes,
+     so a slow decode delays the shuffle rather than queueing more of them.
+     It stops outright when the tab is hidden or you are on another screen,
+     and is picked up again by show() and by visibilitychange. */
+  var OPENER_FADE = 350;        /* must match the transition in styles.css */
+  var OPENER_MIN = 4000, OPENER_MAX = 5000;
+  var openerAt = -1;            /* index showing now; -1 until one loads */
+  var openerTimer = null;
+  var openerStill = false;      /* the player asked for less movement */
+
+  /* 4 to 5 seconds is the period you SEE: one bottle to the next. The fade
+     runs inside that, not after it, or the real gap would be 4.35-5.35s. */
+  function openerDelay() {
+    var period = OPENER_MIN + Math.floor(Math.random() * (OPENER_MAX - OPENER_MIN));
+    return Math.max(0, period - OPENER_FADE);
+  }
+
+  /* Never the one already up. Guarded on length, or this spins forever on a
+     pool of one. */
+  function openerNext() {
+    var pool = window.HEROSHOT || [];
+    if (pool.length < 2) return -1;
+    var k = openerAt;
+    while (k === openerAt) k = Math.floor(Math.random() * pool.length);
+    return k;
+  }
+
+  function openerStop() {
+    if (openerTimer) { clearTimeout(openerTimer); openerTimer = null; }
+  }
+
+  function openerResume() {
+    if (openerStill || openerTimer || openerAt < 0) return;
+    if ((window.HEROSHOT || []).length < 2) return;
+    openerTimer = setTimeout(openerTick, openerDelay());
+  }
+
+  function openerTick() {
+    openerTimer = null;
+    if (document.hidden || $('view-home').hidden) return;  /* resumed later */
+
+    var pool = window.HEROSHOT || [];
+    var k = openerNext();
+    if (k < 0) return;
+
+    var img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.onload = function () {
+      var slot = $('opener-shot');
+      slot.style.opacity = '0';
+      setTimeout(function () {
+        slot.innerHTML = '';
+        slot.appendChild(img);
+        slot.style.opacity = '1';
+        openerAt = k;
+        openerResume();
+      }, OPENER_FADE);
+    };
+    /* A photograph that will not load must not end the shuffle: leave the
+       one on screen where it is and try a different bottle next time. */
+    img.onerror = function () { openerResume(); };
+    img.src = IMG_DIR + pool[k] + '.webp';
+  }
+
   function renderOpener() {
     var pool = window.HEROSHOT || [];
     if (!pool.length) return;
-    var upc = pool[Math.floor(Math.random() * pool.length)];
+
+    /* Something that moves on its own, forever, is precisely what this
+       preference is asking you not to do. The bottle is still drawn -- it
+       is the picture that matters, not the shuffle -- and then left alone.
+       The stylesheet already flattens the fade for these players; this
+       stops the swapping as well, which the stylesheet cannot. */
+    openerStill = !!(window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    var k = Math.floor(Math.random() * pool.length);
     var img = new Image();
     img.alt = '';
     img.decoding = 'async';
     img.onload = function () {
       $('opener-shot').appendChild(img);
       $('opener-ask').hidden = false;
+      openerAt = k;
+      openerResume();
     };
-    img.src = IMG_DIR + upc + '.webp';
+    img.src = IMG_DIR + pool[k] + '.webp';
   }
 
   function renderHome() {
@@ -2526,6 +2602,10 @@
     $('btn-home').addEventListener('click', quitRound);
     $('btn-guide-top').addEventListener('click', function () { setTab('guide'); });
     renderOpener();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) openerStop();
+      else if (!$('view-home').hidden) openerResume();
+    });
     $('btn-theme').addEventListener('click', toggleTheme);
     applyTheme(themeIsDark());   /* sync the button's label with the head script */
     watchSystemTheme();
