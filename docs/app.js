@@ -17,6 +17,55 @@
   var STREAK_CAP = 250;
   var STORE_KEY = 'priceCheck.v1';
   var DAILY_KEY = 'priceCheck.daily.v1';
+  var THEME_KEY = 'priceCheck.theme';
+
+  /* The head script already applied the theme before first paint; this only
+     handles changing it afterwards. Both read the same key, so they cannot
+     disagree.
+
+     Note the key is namespaced like every other one here. nickle74.github.io
+     is one origin shared with the other apps, so a bare 'theme' would be
+     reaching into someone else's drawer. */
+  function themeIsDark() {
+    return document.documentElement.getAttribute('data-theme') === 'dark';
+  }
+
+  function applyTheme(dark) {
+    var root = document.documentElement;
+    if (dark) root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', dark ? '#121214' : '#F4F3F0');
+
+    var btn = document.getElementById('btn-theme');
+    if (btn) {
+      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      btn.setAttribute('aria-label', dark ? 'Switch to the light theme'
+                                          : 'Switch to the dark theme');
+    }
+  }
+
+  function toggleTheme() {
+    var dark = !themeIsDark();
+    applyTheme(dark);
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+  }
+
+  /* Follow the system only while the player has never chosen for themselves.
+     Once they have, their choice outranks the OS -- including after sunset,
+     when the phone flips itself and would otherwise overrule them nightly. */
+  function watchSystemTheme() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function (e) {
+      var saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (err) {}
+      if (!saved) applyTheme(e.matches);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
   var SHARE_URL = 'https://nickle74.github.io/price-checker/';
   // 🟩 within 15%  🟨 within 30%  🟧 within 60%  ⬜ beyond
   var MARKS = [[0.15, '🟩'], [0.30, '🟨'], [0.60, '🟧'], [Infinity, '⬜']];
@@ -2450,6 +2499,9 @@
     $('btn-quit').addEventListener('click', quitRound);
     $('btn-home').addEventListener('click', quitRound);
     $('btn-guide-top').addEventListener('click', function () { setTab('guide'); });
+    $('btn-theme').addEventListener('click', toggleTheme);
+    applyTheme(themeIsDark());   /* sync the button's label with the head script */
+    watchSystemTheme();
 
     $('btn-reset').addEventListener('click', function () {
       if (!confirm('Clear every round, score and streak on this device?')) return;

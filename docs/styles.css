@@ -13,14 +13,35 @@
   --ink-3:#A5A199;
   --line:#E6E3DD;
   --line-2:#EFEDE8;
+  /* --edge is --line's louder cousin: the border on something you can pick
+     (a chip, a mode, a tile), where --line only separates. */
+  --edge:#D3CEC2;
+
+  --bg-rgb:244,243,240;
+  --surface-rgb:255,255,255;
+  --ink-rgb:18,18,17;
+  --on-ink:#FFFFFF;
+  --on-ink-rgb:255,255,255;
+  --on-accent:#FFFFFF;
+  --glow-rgb:255,255,255;
 
   --good:#1F7A52;
   --mid:#9A6A17;
   --bad:#A33B2E;
+  --good-t:#1F7A52;
+  --mid-t:#9A6A17;
+  --bad-t:#A33B2E;
+  --good-rgb:31,122,82;
+  --bad-rgb:163,59,46;
+  --good-on-ink:#9FE3C0;
+  --warn-wash:#FDF8EE;
 
   --g1:#DCD8F2;
   --g2:#CCE5DA;
   --g3:#F3EADA;
+
+  --shot-plate:#FFFFFF;
+  --shot-wash:linear-gradient(150deg,rgba(220,216,242,.42),rgba(204,229,218,.34) 55%,rgba(243,234,218,.42));
 
   --r-card:24px;
   --r-lg:20px;
@@ -34,6 +55,72 @@
   --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
          "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
+
+/* ============================================================
+   Dark theme.
+
+   Set on <html> as data-theme, so it is one attribute and the very
+   first paint already has it -- index.html resolves the theme in a
+   blocking script in <head>, before this file is even parsed, which
+   is what stops the white flash on open.
+
+   TWO THINGS DELIBERATELY DO NOT INVERT:
+
+   1. --shot-plate, the tile a photograph sits on. 44 of the 986
+      published photographs are opaque: they carry their own white
+      background rather than an alpha channel. On a dark tile those
+      44 would each read as a glaring white rectangle, and they are
+      not evenly spread -- they are concentrated in the RTD cartons,
+      which is where the big volume is. So the plate stays light in
+      both themes and the bottle keeps its lightbox.
+
+   2. --on-accent. The verdict bands and the daily tick are filled
+      with --good/--mid/--bad, which stay deep in both themes so
+      that white on them keeps its contrast. Only the text tiers
+      (--good-t and friends) lighten for the dark ground.
+   ============================================================ */
+[data-theme="dark"]{
+  --bg:#121214;
+  --surface:#1B1B1F;
+  --surface-2:#212126;
+  --ink:#ECEAE4;
+  --ink-2:#A3A099;
+  --ink-3:#76736C;
+  --line:#2C2C32;
+  --line-2:#26262B;
+  --edge:#3E3E46;
+
+  --bg-rgb:18,18,20;
+  --surface-rgb:27,27,31;
+  --ink-rgb:236,234,228;
+  --on-ink:#121214;
+  --on-ink-rgb:18,18,20;
+  --on-accent:#FFFFFF;
+  --glow-rgb:150,142,196;
+
+  --good:#1F7A52;
+  --mid:#9A6A17;
+  --bad:#A33B2E;
+  --good-t:#58CE94;
+  --mid-t:#DCA846;
+  --bad-t:#EC8073;
+  --good-rgb:88,206,148;
+  --bad-rgb:236,128,115;
+  --good-on-ink:#1F7A52;
+  --warn-wash:#2B2419;
+
+  --g1:#2B2743;
+  --g2:#1C3A2F;
+  --g3:#38301F;
+
+  --shot-plate:#FFFFFF;   /* exactly the white the opaque photographs carry */
+  --shot-wash:linear-gradient(150deg,rgba(120,112,170,.30),rgba(86,140,118,.24) 55%,rgba(150,130,92,.26));
+}
+
+/* Keep the native furniture -- scrollbars, form controls, the keyboard --
+   in step with the theme we actually painted, not with the OS setting. */
+:root{color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
 
 *,*::before,*::after{box-sizing:border-box}
 
@@ -105,13 +192,13 @@ button{font:inherit;color:inherit;margin:0}
   flex:0 0 auto;
   width:36px;height:36px;
   display:grid;place-items:center;
-  background:rgba(18,18,17,.05);
+  background:rgba(var(--ink-rgb),.05);
   border:0;border-radius:var(--r-pill);
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   transition:background .15s ease, transform .15s ease;
 }
-.icon-btn:active{transform:scale(.92);background:rgba(18,18,17,.1)}
+.icon-btn:active{transform:scale(.92);background:rgba(var(--ink-rgb),.1)}
 .icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- home ---------- */
@@ -137,30 +224,30 @@ button{font:inherit;color:inherit;margin:0}
   width:100%;
   text-align:left;
   padding:22px 20px;
-  border:0;
+  border:1px solid rgba(var(--ink-rgb),.13);
   border-radius:var(--r-card);
   background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 52%,var(--g3) 100%);
   color:var(--ink);
   cursor:pointer;
   overflow:hidden;
   -webkit-tap-highlight-color:transparent;
-  box-shadow:0 1px 2px rgba(18,18,17,.04), 0 12px 28px -14px rgba(18,18,17,.22);
+  box-shadow:0 1px 2px rgba(var(--ink-rgb),.04), 0 12px 28px -14px rgba(var(--ink-rgb),.22);
   transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s ease;
 }
 .hero:active{transform:scale(.985)}
 .hero__glow{
   position:absolute;inset:-40% -20% auto -20%;height:150%;
-  background:radial-gradient(60% 60% at 25% 20%,rgba(255,255,255,.75),transparent 70%);
+  background:radial-gradient(60% 60% at 25% 20%,rgba(var(--glow-rgb),.75),transparent 70%);
   pointer-events:none;
 }
 .hero__body{position:relative;display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
-.hero__eyebrow{font-size:12px;font-weight:600;letter-spacing:.02em;color:rgba(18,18,17,.6)}
+.hero__eyebrow{font-size:12px;font-weight:600;letter-spacing:.02em;color:rgba(var(--ink-rgb),.6)}
 .hero__title{font-size:25px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
-.hero__meta{font-size:12.5px;color:rgba(18,18,17,.55)}
+.hero__meta{font-size:12.5px;color:rgba(var(--ink-rgb),.55)}
 .hero__go{
   position:relative;flex:0 0 auto;
   width:42px;height:42px;border-radius:var(--r-pill);
-  background:var(--ink);color:#fff;
+  background:var(--ink);color:var(--on-ink);
   display:grid;place-items:center;
 }
 .hero__go svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -171,7 +258,7 @@ button{font:inherit;color:inherit;margin:0}
   width:100%;text-align:left;
   margin-top:10px;padding:15px 16px;
   background:var(--surface);
-  border:1px solid var(--line);
+  border:1px solid var(--edge);
   border-radius:var(--r-lg);
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
@@ -192,17 +279,17 @@ button{font:inherit;color:inherit;margin:0}
   font-variant-numeric:tabular-nums;letter-spacing:-.025em;
 }
 .daily.is-done .daily__mark{background:var(--good)}
-.daily.is-done .daily__mark svg{stroke:#fff}
+.daily.is-done .daily__mark svg{stroke:var(--on-accent)}
 
 /* ---------- stat row ---------- */
 .stat-row{
   display:grid;grid-template-columns:repeat(3,1fr);
   gap:1px;
   margin:18px 0 6px;
-  background:var(--line);
+  background:var(--edge);
   border-radius:var(--r-lg);
   overflow:hidden;
-  border:1px solid var(--line);
+  border:1px solid var(--edge);
 }
 .stat{
   background:var(--surface);
@@ -235,7 +322,7 @@ button{font:inherit;color:inherit;margin:0}
    size, category and tier are all "drawn from" */
 .chips--next{margin-top:8px}
 .chip{
-  border:1px solid var(--line);
+  border:1px solid var(--edge);
   background:var(--surface);
   border-radius:var(--r-pill);
   padding:9px 15px;
@@ -246,7 +333,11 @@ button{font:inherit;color:inherit;margin:0}
   transition:all .15s ease;
 }
 .chip:active{transform:scale(.95)}
-.chip.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* Picking should be visible before you commit, not only after. */
+.chip:hover{border-color:var(--ink-3)}
+.daily:hover,.tile:hover{border-color:var(--ink-3)}
+.hero:hover{border-color:rgba(var(--ink-rgb),.26)}
+.chip.is-on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .chip__n{opacity:.5;font-variant-numeric:tabular-nums;margin-left:5px;font-size:12px}
 
 /* ---------- round: pips + running total ---------- */
@@ -325,12 +416,12 @@ button{font:inherit;color:inherit;margin:0}
   overflow:hidden;
   display:flex;align-items:center;justify-content:center;
   border-radius:var(--r-lg);
-  background:linear-gradient(150deg,rgba(220,216,242,.42),rgba(204,229,218,.34) 55%,rgba(243,234,218,.42));
+  background:var(--shot-wash);
   padding:10px;
 }
 /* product shots come on white, so give them a plain tile rather than
    stamping a white rectangle onto the gradient */
-.shot.has-photo{background:#FFFFFF;border:1px solid var(--line-2)}
+.shot.has-photo{background:var(--shot-plate);border:1px solid var(--line-2)}
 .shot svg{height:100%;width:auto;display:block}
 .shot img{
   height:100%;width:auto;max-width:100%;
@@ -346,7 +437,7 @@ button{font:inherit;color:inherit;margin:0}
   background:var(--surface-2);border:1px solid var(--line-2);
   color:var(--ink-2);
 }
-.tag--cat{background:var(--ink);border-color:var(--ink);color:#fff}
+.tag--cat{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 
 .bottle__name{
   margin:0 0 4px;
@@ -425,7 +516,7 @@ button{font:inherit;color:inherit;margin:0}
 }
 .key:active{transform:scale(.95);background:var(--line-2)}
 .key--fn{background:transparent;border-color:transparent;color:var(--ink-2)}
-.key--fn:active{background:rgba(18,18,17,.06)}
+.key--fn:active{background:rgba(var(--ink-rgb),.06)}
 .key svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- buttons ---------- */
@@ -439,8 +530,8 @@ button{font:inherit;color:inherit;margin:0}
   transition:transform .14s cubic-bezier(.2,.8,.3,1), opacity .14s ease;
 }
 .btn:active{transform:scale(.975)}
-.btn--primary{background:var(--ink);color:#fff}
-.btn--primary:disabled{background:rgba(18,18,17,.13);color:rgba(18,18,17,.4);cursor:default}
+.btn--primary{background:var(--ink);color:var(--on-ink)}
+.btn--primary:disabled{background:rgba(var(--ink-rgb),.13);color:rgba(var(--ink-rgb),.4);cursor:default}
 .btn--primary:disabled:active{transform:none}
 .btn--ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .btn--wide{margin:26px 0 8px}
@@ -468,9 +559,9 @@ button{font:inherit;color:inherit;margin:0}
   padding:5px 13px;border-radius:var(--r-pill);
   background:var(--surface);border:1px solid var(--line);
 }
-.verdict.is-good .verdict__band{background:var(--good);border-color:var(--good);color:#fff}
-.verdict.is-mid  .verdict__band{background:var(--mid);border-color:var(--mid);color:#fff}
-.verdict.is-bad  .verdict__band{background:var(--bad);border-color:var(--bad);color:#fff}
+.verdict.is-good .verdict__band{background:var(--good);border-color:var(--good);color:var(--on-accent)}
+.verdict.is-mid  .verdict__band{background:var(--mid);border-color:var(--mid);color:var(--on-accent)}
+.verdict.is-bad  .verdict__band{background:var(--bad);border-color:var(--bad);color:var(--on-accent)}
 .verdict__pts{
   font-size:clamp(42px,11.5vw,56px);font-weight:600;letter-spacing:-.05em;
   font-variant-numeric:tabular-nums;line-height:1.06;margin-top:2px;
@@ -489,7 +580,7 @@ button{font:inherit;color:inherit;margin:0}
 .compare__side--r{text-align:right;align-items:flex-end}
 .compare__l{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3)}
 .compare__v{font-size:24px;font-weight:600;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.compare__v--real{color:var(--good)}
+.compare__v--real{color:var(--good-t)}
 .compare__bar{height:7px;border-radius:4px;background:var(--line-2);overflow:hidden}
 .compare__fill{display:block;height:100%;border-radius:4px;background:var(--ink);width:0;transition:width .6s cubic-bezier(.2,.8,.3,1)}
 
@@ -534,10 +625,10 @@ button{font:inherit;color:inherit;margin:0}
   min-width:58px;text-align:right;
 }
 .rrow__price.is-none{font-weight:400;color:var(--ink-3)}
-.rrow.is-me{background:var(--ink);color:#fff;font-weight:600}
+.rrow.is-me{background:var(--ink);color:var(--on-ink);font-weight:600}
 .rrow.is-me .rrow__pos,
-.rrow.is-me .rrow__cases{color:rgba(255,255,255,.65)}
-.rrow.is-me .rrow__price{color:#fff}
+.rrow.is-me .rrow__cases{color:rgba(var(--on-ink-rgb),.65)}
+.rrow.is-me .rrow__price{color:var(--on-ink)}
 .ranks__sub{
   margin:-2px 0 10px;
   font-size:12px;color:var(--ink-3);
@@ -595,8 +686,8 @@ button{font:inherit;color:inherit;margin:0}
 .trow__name{font-size:14px;font-weight:600;letter-spacing:-.015em;line-height:1.25;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .trow__meta{grid-column:1;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.trow__meta .hit{color:var(--good);font-weight:600}
-.trow__meta .miss{color:var(--bad);font-weight:600}
+.trow__meta .hit{color:var(--good-t);font-weight:600}
+.trow__meta .miss{color:var(--bad-t);font-weight:600}
 .trow__pts{
   grid-row:1 / span 2;grid-column:2;
   font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
@@ -639,7 +730,7 @@ button{font:inherit;color:inherit;margin:0}
      still clears at 10.5px — the label is 48px wide and nowrap, so it is the
      gutter either side that shrinks, not the word. */
   display:grid;grid-template-columns:repeat(6,1fr);
-  background:rgba(244,243,240,.88);
+  background:rgba(var(--bg-rgb),.88);
   -webkit-backdrop-filter:saturate(180%) blur(18px);
   backdrop-filter:saturate(180%) blur(18px);
   border-top:1px solid var(--line);
@@ -665,7 +756,7 @@ button{font:inherit;color:inherit;margin:0}
      than fixed at the 50px that suited three */
   left:50%;transform:translateX(-50%);
   width:min(46px,86%);height:30px;border-radius:var(--r-pill);
-  background:rgba(18,18,17,.06);
+  background:rgba(var(--ink-rgb),.06);
 }
 /* five labels in the width of three: Practice is the longest at 10.5px */
 .tab span{white-space:nowrap}
@@ -782,7 +873,7 @@ button{font:inherit;color:inherit;margin:0}
 }
 /* the volume leader in the slice, so the eye can find where price and
    velocity disagree -- which is the whole point of reading the ladder */
-.lrow.is-top .lrow__vol{color:var(--good);font-weight:600}
+.lrow.is-top .lrow__vol{color:var(--good-t);font-weight:600}
 .ladder__foot{
   background:var(--surface-2);
   padding:8px 12px;
@@ -812,7 +903,7 @@ button{font:inherit;color:inherit;margin:0}
 .tile{
   flex:1 1 0;min-width:0;
   background:var(--surface);
-  border:1px solid var(--line);
+  border:1px solid var(--edge);
   border-radius:14px;
   padding:8px 3px 7px;
   display:flex;flex-direction:column;align-items:center;gap:4px;
@@ -834,6 +925,7 @@ button{font:inherit;color:inherit;margin:0}
   display:flex;align-items:center;justify-content:center;
   pointer-events:none;
 }
+.tile__shot{background:var(--shot-plate);border-radius:10px}
 .tile__shot img,.tile__shot svg{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
 .tile__name{
   font-size:11px;line-height:1.22;text-align:center;
@@ -865,10 +957,10 @@ button{font:inherit;color:inherit;margin:0}
   cursor:grabbing;
   z-index:5;position:relative;
   border-color:var(--ink-3);
-  box-shadow:0 10px 24px -10px rgba(18,18,17,.45);
+  box-shadow:0 10px 24px -10px rgba(var(--ink-rgb),.45);
 }
-.tile.is-right{border-color:var(--good);background:rgba(31,122,82,.07)}
-.tile.is-wrong{border-color:var(--bad);background:rgba(163,59,46,.06)}
+.tile.is-right{border-color:var(--good);background:rgba(var(--good-rgb),.07)}
+.tile.is-wrong{border-color:var(--bad);background:rgba(var(--bad-rgb),.06)}
 .tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 .drill__verdict{
@@ -911,11 +1003,11 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   z-index:2;
   padding:5px 11px;
   border-radius:var(--r-pill);
-  background:rgba(255,255,255,.92);
+  background:rgba(var(--surface-rgb),.92);
   -webkit-backdrop-filter:saturate(180%) blur(10px);
   backdrop-filter:saturate(180%) blur(10px);
-  border:1px solid rgba(18,18,17,.07);
-  box-shadow:0 1px 3px rgba(18,18,17,.06);
+  border:1px solid rgba(var(--ink-rgb),.07);
+  box-shadow:0 1px 3px rgba(var(--ink-rgb),.06);
   font-size:14px;font-weight:700;letter-spacing:-.01em;
   color:var(--ink);
   font-variant-numeric:tabular-nums;
@@ -989,12 +1081,12 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .srow__size{font-weight:600;color:var(--ink);letter-spacing:-.01em}
 .srow__price{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 .srow__per{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right}
-.srow.is-me{background:var(--ink);color:#fff}
-.srow.is-me .srow__size,.srow.is-me .srow__price{color:#fff}
-.srow.is-me .srow__per{color:rgba(255,255,255,.65)}
+.srow.is-me{background:var(--ink);color:var(--on-ink)}
+.srow.is-me .srow__size,.srow.is-me .srow__price{color:var(--on-ink)}
+.srow.is-me .srow__per{color:rgba(var(--on-ink-rgb),.65)}
 /* cheapest per litre, which is not always the biggest bottle */
-.srow.is-best .srow__per{color:var(--good);font-weight:600}
-.srow.is-me.is-best .srow__per{color:#9FE3C0}
+.srow.is-best .srow__per{color:var(--good-t);font-weight:600}
+.srow.is-me.is-best .srow__per{color:var(--good-on-ink)}
 
 
 /* ---------- reveal: one screen ----------
@@ -1090,12 +1182,12 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-size:11px;font-variant-numeric:tabular-nums;text-align:right;
   color:var(--ink-3);
 }
-.crow__delta--up{color:var(--mid)}
-.crow__delta--down{color:var(--good)}
+.crow__delta--up{color:var(--mid-t)}
+.crow__delta--down{color:var(--good-t)}
 .crow.is-me{background:var(--ink)}
-.crow.is-me .crow__name,.crow.is-me .crow__price{color:#fff}
-.crow.is-me .crow__tier{color:rgba(255,255,255,.6)}
-.crow.is-me .crow__delta--me{color:rgba(255,255,255,.75);font-style:italic}
+.crow.is-me .crow__name,.crow.is-me .crow__price{color:var(--on-ink)}
+.crow.is-me .crow__tier{color:rgba(var(--on-ink-rgb),.6)}
+.crow.is-me .crow__delta--me{color:rgba(var(--on-ink-rgb),.75);font-style:italic}
 .climb__gap{
   text-align:center;color:var(--ink-3);
   font-size:13px;line-height:1;letter-spacing:.2em;
@@ -1273,7 +1365,7 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   font-size:13px;font-weight:600;
   border-radius:var(--r-pill);
   border:1px solid var(--ink);
-  background:var(--ink);color:#fff;
+  background:var(--ink);color:var(--on-ink);
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
 }
@@ -1315,10 +1407,10 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
   letter-spacing:.01em;white-space:nowrap;
 }
 .toshoot.is-on{background:var(--ink);border-color:var(--ink)}
-.toshoot.is-on .toshoot__n,.toshoot.is-on .toshoot__go{color:#fff}
-.toshoot.is-on .toshoot__sub{color:rgba(255,255,255,.65)}
-.toshoot.is-on .toshoot__mark{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
-.toshoot.is-on .toshoot__mark svg{stroke:#fff}
+.toshoot.is-on .toshoot__n,.toshoot.is-on .toshoot__go{color:var(--on-ink)}
+.toshoot.is-on .toshoot__sub{color:rgba(var(--on-ink-rgb),.65)}
+.toshoot.is-on .toshoot__mark{background:rgba(var(--on-ink-rgb),.12);border-color:rgba(var(--on-ink-rgb),.18)}
+.toshoot.is-on .toshoot__mark svg{stroke:var(--on-ink)}
 
 /* a bottle with no photograph, in either list */
 .bitem__right{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:0 0 auto}
@@ -1331,5 +1423,12 @@ button.lrow:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 /* The file input is a real input with a real label, so it must not be
    display:none -- Safari will not open a picker for one. Hidden the
 /* a published photograph the audit calls a box */
-.addshot.is-poor{border-style:solid;border-color:var(--mid);background:#FDF8EE}
-.addshot.is-poor .addshot__l{color:var(--mid)}
+.addshot.is-poor{border-style:solid;border-color:var(--mid);background:var(--warn-wash)}
+.addshot.is-poor .addshot__l{color:var(--mid-t)}
+
+/* ---------- theme toggle ---------- */
+/* The button shows where a tap takes you, not where you are: a moon on the
+   light theme, a sun on the dark one. */
+.ico-sun{display:none}
+[data-theme="dark"] .ico-moon{display:none}
+[data-theme="dark"] .ico-sun{display:block}
